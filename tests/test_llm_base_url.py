@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from llm import LLMClient
+from llm import LLMClient, resolve_pipeline_llm
 
 
 class LlmBaseUrlTest(unittest.TestCase):
@@ -29,6 +29,40 @@ class LlmBaseUrlTest(unittest.TestCase):
             },
         }
         return resp
+
+    @patch.dict("os.environ", {
+        "SUMMARY_API_KEY": "openai-test-key",
+        "SUMMARY_BASE_URL": "https://api.openai.com/v1",
+        "SUMMARY_MODEL": "gpt-6.1-terra",
+        "DEEPSEEK_API_KEY": "deepseek-test-key",
+        "DEEPSEEK_BASE_URL": "https://api.deepseek.com",
+        "DEEPSEEK_FILTER_MODEL": "deepseek-v4-pro",
+        "DEEPSEEK_REWRITE_MODEL": "deepseek-v4-flash",
+    }, clear=True)
+    @patch("llm.requests.post")
+    def test_openai_pipeline_uses_its_own_config_and_completion_parameters(self, mock_post):
+        mock_post.return_value = self._mock_response()
+        config = resolve_pipeline_llm("DEEPSEEK_FILTER_MODEL")
+        self.assertEqual(config, resolve_pipeline_llm("DEEPSEEK_REWRITE_MODEL"))
+        client = LLMClient(*config)
+        client.kwargs.update(max_tokens=4096, thinking={"type": "disabled"})
+        messages = [{"role": "user", "content": "Return JSON"}]
+        response_format = client.build_json_object_response_format()
+
+        client.chat(messages, response_format=response_format)
+
+        url, = mock_post.call_args.args
+        self.assertEqual(url, "https://api.openai.com/v1/chat/completions")
+        self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer openai-test-key")
+        self.assertEqual(mock_post.call_args.kwargs["json"], {
+            "model": "gpt-6.1-terra",
+            "messages": messages,
+            "max_completion_tokens": 4096,
+            "response_format": response_format,
+            "store": False,
+            "stream": False,
+            "n": 1,
+        })
 
     @patch("llm.requests.post")
     def test_chat_auth_error_fails_without_retrying_other_bases(self, mock_post):
@@ -61,7 +95,7 @@ class LlmBaseUrlTest(unittest.TestCase):
         mock_post.return_value = self._mock_response()
         client = LLMClient(
             api_key="test-key",
-            model="gpt-4.1-mini",
+            model="gpt-6-luna",
             base_url="https://api.openai.com",
         )
 
@@ -77,7 +111,7 @@ class LlmBaseUrlTest(unittest.TestCase):
         mock_post.return_value = self._mock_response()
         client = LLMClient(
             api_key="test-key",
-            model="gpt-4.1-mini",
+            model="gpt-6-luna",
             base_url="https://api.openai.com/v1",
         )
 
@@ -93,7 +127,7 @@ class LlmBaseUrlTest(unittest.TestCase):
         mock_post.return_value = self._mock_response()
         client = LLMClient(
             api_key="test-key",
-            model="gpt-4.1-mini",
+            model="gpt-6-luna",
             base_url="https://api.openai.com/v1/chat/completions",
         )
 

@@ -32,11 +32,11 @@ on:
         required: false
         default: "public-zwwen-rerank"
       run_llm_refine:
-        description: "是否继续运行 DeepSeek 相关性打分（true/false）"
+        description: "是否继续运行 大模型相关性打分（true/false）"
         required: false
         default: "true"
       llm_min_star:
-        description: "DeepSeek 打分前保留的 rerank 星级下限"
+        description: "大模型打分前保留的 rerank 星级下限"
         required: false
         default: "4"
       profile_tag:
@@ -142,6 +142,9 @@ jobs:
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       DEEPSEEK_BASE_URL: ${{ secrets.DEEPSEEK_BASE_URL }}
       DEEPSEEK_MODEL: ${{ secrets.DEEPSEEK_MODEL }}
+      SUMMARY_API_KEY: ${{ secrets.SUMMARY_API_KEY }}
+      SUMMARY_BASE_URL: ${{ secrets.SUMMARY_BASE_URL }}
+      SUMMARY_MODEL: ${{ secrets.SUMMARY_MODEL }}
       PYTHONUNBUFFERED: "1"
 
     steps:
@@ -241,8 +244,8 @@ jobs:
             ARGS+=(--run-rerank --rerank-device cpu --rerank-batch-size 4)
           fi
           if [ "${RUN_LLM_REFINE:-false}" = "true" ]; then
-            if [ -z "${DEEPSEEK_API_KEY:-}" ]; then
-              echo "::error::run_llm_refine=true requires DEEPSEEK_API_KEY secret."
+            if [ -z "${SUMMARY_API_KEY:-${DEEPSEEK_API_KEY:-}}" ]; then
+              echo "::error::run_llm_refine=true requires SUMMARY_API_KEY or DEEPSEEK_API_KEY secret."
               exit 1
             fi
             ARGS+=(--run-llm-refine --llm-min-star "${LLM_MIN_STAR:-4}" --llm-filter-concurrency 2 --display-min-score 4)

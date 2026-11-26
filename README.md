@@ -147,11 +147,10 @@
 
 ### 1) 🔑 准备大模型 API Key
 
-当前 README 默认以 **DeepSeek 官方 API** 为示例，建议先按默认配置跑通。
+在站点的「密钥配置」向导中选择 **DeepSeek 官方**或 **OpenAI 官方**，填写 API Key，选择模型，测试后保存。网页问答和 GitHub Actions 共用这套配置，Reranker 单独设置。
 
-- 🌐 打开 [DeepSeek 平台](https://platform.deepseek.com/)
-- 📝 完成注册 / 登录
-- 🔐 充值并创建密钥
+- DeepSeek 用户可在平台创建 API Key。 [DeepSeek 平台](https://platform.deepseek.com/)
+- OpenAI 用户可填写 OpenAI Platform 项目密钥。若已领取 ChatGPT Pro 赠送的 API 额度，请使用获得该额度的 API 组织下的项目密钥。 [OpenAI API Keys](https://platform.openai.com/api-keys) · [额度说明](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)
 
 ### 2) 🪪 准备 GitHub PAT
 
@@ -266,7 +265,7 @@ Daily Paper Reader 的论文发现、重排与阅读增强链路受益于以下�
 - **[Qwen/Qwen3-Reranker](https://huggingface.co/Qwen)**：作为重排链路的重要开源模型基础，用于提升候选论文排序质量。
 - **zwwen.online 公益服务**：提供默认远端 embedding / rerank 接入，降低普通用户本地部署时的模型下载、显存和算力门槛。
 - **硅基流动（SiliconFlow）**：提供可选的 rerank API 接入方式，便于在不同模型尺寸和调用预算之间做实验与切换。
-- **DeepSeek**：为候选过滤、论文精读摘要与问答等 LLM 环节提供模型能力支持。
+- **DeepSeek / OpenAI**：用于候选过滤、论文精读摘要与问答。
 
 ## ❓ FAQ
 

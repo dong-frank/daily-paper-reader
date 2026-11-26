@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List
 
-from llm import DeepSeekClient, resolve_max_output_tokens
+from llm import LLMClient, resolve_max_output_tokens, resolve_pipeline_llm
 from subscription_plan import build_pipeline_inputs
 
 SCRIPT_DIR = os.path.dirname(__file__)
@@ -20,13 +20,7 @@ ARCHIVE_DIR = os.path.join(ROOT_DIR, "archive", TODAY_STR)
 RANKED_DIR = os.path.join(ARCHIVE_DIR, "rank")
 CONFIG_FILE = os.getenv("DPR_CONFIG_FILE") or os.path.join(ROOT_DIR, "config.yaml")
 
-DEFAULT_FILTER_MODEL = (
-    os.getenv("DEEPSEEK_FILTER_MODEL")
-    or os.getenv("SUMMARY_MODEL")
-    or os.getenv("DEEPSEEK_MODEL")
-    or "deepseek-v4-flash"
-)
-DEFAULT_DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL") or os.getenv("SUMMARY_BASE_URL") or "https://api.deepseek.com"
+_, DEFAULT_FILTER_MODEL, LLM_BASE_URL = resolve_pipeline_llm("DEEPSEEK_FILTER_MODEL")
 DEFAULT_FILTER_CONCURRENCY = 4
 MAX_FILTER_RETRIES = 3
 
@@ -338,7 +332,7 @@ def build_repeated_user_prompt(query: str) -> str:
 
 
 def call_filter(
-    client: DeepSeekClient,
+    client: LLMClient,
     all_requirements: List[Dict[str, str]],
     docs: List[Dict[str, str]],
     debug_dir: str,
@@ -659,14 +653,14 @@ def recover_filter_results(
     )
 
 
-def _make_filter_client(api_key: str, model: str, max_output_tokens: int) -> DeepSeekClient:
-    client = DeepSeekClient(api_key=api_key, model=model, base_url=DEFAULT_DEEPSEEK_BASE_URL)
+def _make_filter_client(api_key: str, model: str, max_output_tokens: int) -> LLMClient:
+    client = LLMClient(api_key=api_key, model=model, base_url=LLM_BASE_URL)
     client.kwargs.update({"temperature": 0.1, "max_tokens": max_output_tokens})
     return client
 
 
 def _make_filter_runner(
-    client: DeepSeekClient,
+    client: LLMClient,
     all_requirements: List[Dict[str, str]],
     debug_dir: str,
     base_tag: str,
@@ -811,7 +805,7 @@ def process_file(
         return
     paper_map = build_paper_map(papers)
 
-    api_key = os.getenv("DEEPSEEK_API_KEY") or os.getenv("SUMMARY_API_KEY")
+    api_key, _, _ = resolve_pipeline_llm("DEEPSEEK_FILTER_MODEL")
     if not api_key:
         raise RuntimeError("missing DEEPSEEK_API_KEY or SUMMARY_API_KEY")
 

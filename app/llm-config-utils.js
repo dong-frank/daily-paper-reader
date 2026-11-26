@@ -8,6 +8,8 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const DEFAULT_DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
+  const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
+  const DEFAULT_OPENAI_CHAT_MODELS = Object.freeze(['gpt-6-luna', 'gpt-6.1-terra']);
   const DEFAULT_DEEPSEEK_CHAT_MODELS = [
     'deepseek-v4-flash',
     'deepseek-v4-pro',
@@ -113,10 +115,17 @@
     const safeSecret = secret && typeof secret === 'object' ? secret : {};
     const llmProvider = safeSecret.llmProvider || {};
     const explicit = normalizeText(llmProvider.type || llmProvider.provider || '').toLowerCase();
-    if (explicit === 'deepseek') {
-      return 'deepseek';
+    if (explicit === 'openai' || explicit === 'deepseek') return explicit;
+    const summary = resolveSummaryLLM(safeSecret);
+    return isOpenAIEndpoint(summary?.baseUrl) ? 'openai' : 'deepseek';
+  };
+
+  const isOpenAIEndpoint = (baseUrl) => {
+    try {
+      return new URL(normalizeBaseUrlForStorage(baseUrl)).origin === 'https://api.openai.com';
+    } catch {
+      return false;
     }
-    return 'deepseek';
   };
 
   const getDeepSeekPreset = (key) => {
@@ -132,6 +141,7 @@
   };
 
   const inferChatApiProfile = (baseUrl, model) => {
+    if (isOpenAIEndpoint(baseUrl)) return 'openai';
     const normalizedBaseUrl = normalizeBaseUrlForStorage(baseUrl || '').toLowerCase();
     const normalizedModel = normalizeText(model || '').toLowerCase();
     if (/(^|\/\/)(api\.)?deepseek\.com(?:$|\/)/i.test(normalizedBaseUrl)) {
@@ -161,7 +171,7 @@
   };
 
   const shouldUseXApiKeyHeader = ({ baseUrl, model }) => {
-    return true;
+    return !isOpenAIEndpoint(baseUrl);
   };
 
   const buildStreamingChatPayload = ({ baseUrl, model, messages }) => {
@@ -174,12 +184,13 @@
     if (maxTokens) {
       payload.max_tokens = maxTokens;
     }
+    if (isOpenAIEndpoint(baseUrl)) payload.store = false;
     return payload;
   };
 
   const buildConnectivityTestPayload = ({ baseUrl, model }) => {
     const normalizedModel = normalizeText(model);
-    return {
+    const payload = {
       model: normalizedModel,
       messages: [
         {
@@ -191,14 +202,18 @@
           content: 'hello world',
         },
       ],
-      temperature: 0,
-      max_tokens: 256,
     };
+    if (isOpenAIEndpoint(baseUrl)) {
+      return { ...payload, max_completion_tokens: 1024, store: false };
+    }
+    return { ...payload, temperature: 0, max_tokens: 256 };
   };
 
   return {
     DEFAULT_DEEPSEEK_BASE_URL,
     DEFAULT_DEEPSEEK_CHAT_MODELS,
+    DEFAULT_OPENAI_BASE_URL,
+    DEFAULT_OPENAI_CHAT_MODELS,
     DEEPSEEK_PRESETS,
     normalizeText,
     normalizeBaseUrlForStorage,
@@ -208,6 +223,7 @@
     resolveSummaryLLM,
     inferProviderType,
     getDeepSeekPreset,
+    isOpenAIEndpoint,
     inferChatApiProfile,
     resolveJsonResponseMode,
     isDeepSeekV4Model,

@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Set, Tuple
 
 import fitz  # PyMuPDF
 import requests
-from llm import DeepSeekClient
+from llm import DEFAULT_OPENAI_MODEL, LLMClient, is_openai_endpoint
 
 SCRIPT_DIR = os.path.dirname(__file__)
 ROOT_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
@@ -45,20 +45,23 @@ TODAY_STR = str(os.getenv("DPR_RUN_DATE") or "").strip() or datetime.now(timezon
 RANGE_DATE_RE = re.compile(r"^(\d{8})-(\d{8})$")
 TOPIC_RANGE_RE = re.compile(r"^(\d{8})-(\d{8})(?:-[A-Za-z0-9._-]+)?$")
 
-# LLM 配置（使用 llm.py 内的 DeepSeek 客户端）
+# LLM 配置
 DEEPSEEK_API_KEY = os.getenv("SUMMARY_API_KEY") or os.getenv("DEEPSEEK_API_KEY")
 DEEPSEEK_BASE_URL = os.getenv("SUMMARY_BASE_URL") or os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"
 DEEPSEEK_MODEL = os.getenv("SUMMARY_MODEL") or os.getenv("DEEPSEEK_MODEL") or "deepseek-v4-flash"
 STEP6_STRUCTURED_MAX_TOKENS = 16 * 1024
 
 
-def create_llm_client() -> DeepSeekClient | None:
+def create_llm_client() -> LLMClient | None:
     api_key = os.getenv("SUMMARY_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or DEEPSEEK_API_KEY
-    if not api_key:
-        return None
     base_url = os.getenv("SUMMARY_BASE_URL") or os.getenv("DEEPSEEK_BASE_URL") or DEEPSEEK_BASE_URL
     model = os.getenv("SUMMARY_MODEL") or os.getenv("DEEPSEEK_MODEL") or DEEPSEEK_MODEL
-    return DeepSeekClient(
+    if is_openai_endpoint(base_url):
+        api_key = os.getenv("SUMMARY_API_KEY")
+        model = os.getenv("SUMMARY_MODEL") or DEFAULT_OPENAI_MODEL
+    if not api_key:
+        return None
+    return LLMClient(
         api_key=api_key,
         model=model,
         base_url=base_url,
@@ -71,7 +74,7 @@ DEFAULT_DOCS_CONCURRENCY = 4
 
 
 def call_llm_text(
-    client: DeepSeekClient,
+    client: LLMClient,
     messages: List[Dict[str, str]],
     temperature: float,
     max_tokens: int,
@@ -88,7 +91,7 @@ def call_llm_text(
 
 
 def call_llm_structured_json(
-    client: DeepSeekClient,
+    client: LLMClient,
     messages: List[Dict[str, str]],
     schema_name: str,
     schema: Dict[str, Any],
@@ -306,7 +309,7 @@ def fetch_arxiv_paper_meta(arxiv_id: str) -> Dict[str, Any]:
 def translate_title_and_abstract_to_zh(
     title: str,
     abstract: str,
-    client: DeepSeekClient | None = None,
+    client: LLMClient | None = None,
 ) -> Tuple[str, str]:
     active_client = client or LLM_CLIENT
     if active_client is None:
@@ -551,7 +554,7 @@ def generate_deep_summary(
     md_file_path: str,
     txt_file_path: str,
     max_retries: int = 3,
-    client: DeepSeekClient | None = None,
+    client: LLMClient | None = None,
 ) -> str | None:
     active_client = client or LLM_CLIENT
     if active_client is None:
@@ -631,7 +634,7 @@ def generate_glance_overview(
     title: str,
     abstract: str,
     max_retries: int = 3,
-    client: DeepSeekClient | None = None,
+    client: LLMClient | None = None,
     sidebar_context: List[str] | None = None,
 ) -> str | None:
     """

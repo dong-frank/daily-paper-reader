@@ -10,7 +10,7 @@ on:
         required: false
         default: "false"
       fetch_days:
-        description: "回溯1–365天；31天以上进行arXiv专题评审，结果在原Sidebar阅读（DeepSeek按实际用量计费）"
+        description: "回溯1–365天；31天以上进行arXiv专题评审，结果在原Sidebar阅读（大模型按实际用量计费）"
         required: false
         default: "10"
       fetch_mode:

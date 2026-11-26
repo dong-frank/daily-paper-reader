@@ -9,8 +9,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 try:
+    from llm import is_openai_endpoint
     from source_config import get_source_backend, load_config_with_source_migration
 except Exception:  # pragma: no cover - 兼容 package 导入路径
+    from src.llm import is_openai_endpoint
     from src.source_config import get_source_backend, load_config_with_source_migration
 
 try:
@@ -281,6 +283,8 @@ def prepare_rerank_fallback(input_path: str, output_path: str) -> bool:
 
 def resolve_summary_step_env() -> dict[str, str]:
     env = os.environ.copy()
+    if is_openai_endpoint(_read_env_text("SUMMARY_BASE_URL")):
+        return env
     summary_api_key = _read_env_text("SUMMARY_API_KEY", "DEEPSEEK_API_KEY")
     summary_base_url = _read_env_text("SUMMARY_BASE_URL", "DEEPSEEK_BASE_URL")
     summary_model = _read_env_text("SUMMARY_MODEL", "DEEPSEEK_MODEL")
@@ -741,7 +745,7 @@ def main() -> None:
     )
     if trace_ids:
         print_trace_retrieval("RERANK", rerank_path, trace_ids)
-    status_reporter.report(step_code="step4", step_label="Step 4 DeepSeek 精排", force=True)
+    status_reporter.report(step_code="step4", step_label="Step 4 大模型精排", force=True)
     run_step(
         "Step 4 - LLM refine",
         [python, os.path.join(SRC_DIR, "4.llm_refine_papers.py")],

@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 
 const {
+  DEFAULT_OPENAI_CHAT_MODELS,
   normalizeBaseUrlForStorage,
   buildChatCompletionsEndpoint,
   sanitizeModelList,
@@ -250,6 +251,29 @@ function testBuildConnectivityTestPayload() {
 
 }
 
+function testOpenAIOfficial() {
+  const baseUrl = 'https://api.openai.com/v1';
+  const model = 'gpt-6.1-terra';
+  assert.deepEqual(DEFAULT_OPENAI_CHAT_MODELS, ['gpt-6-luna', 'gpt-6.1-terra']);
+  const secret = { summarizedLLM: { baseUrl, model, apiKey: 'test-only' } };
+  assert.equal(inferProviderType(secret), 'openai');
+  assert.equal(inferChatApiProfile(baseUrl, model), 'openai');
+  assert.equal(inferChatApiProfile('https://api.openai.com.example.com/v1', model), 'unsupported');
+  assert.equal(buildChatCompletionsEndpoint(baseUrl), 'https://api.openai.com/v1/chat/completions');
+  assert.equal(shouldUseXApiKeyHeader({ baseUrl, model }), false);
+
+  const testPayload = buildConnectivityTestPayload({ baseUrl, model });
+  assert.equal(testPayload.max_completion_tokens, 1024);
+  assert.equal(testPayload.store, false);
+  assert.equal('temperature' in testPayload, false);
+  assert.equal('max_tokens' in testPayload, false);
+
+  const messages = [{ role: 'user', content: 'hi' }];
+  assert.deepEqual(buildStreamingChatPayload({ baseUrl, model, messages }), {
+    model, messages, stream: true, store: false,
+  });
+}
+
 testNormalizeBaseUrlForStorage();
 testBuildChatCompletionsEndpoint();
 testSanitizeModelList();
@@ -262,5 +286,6 @@ testResolveMaxOutputTokens();
 testShouldUseXApiKeyHeader();
 testBuildStreamingChatPayload();
 testBuildConnectivityTestPayload();
+testOpenAIOfficial();
 
 console.log('llm config utils tests passed');

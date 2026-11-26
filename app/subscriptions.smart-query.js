@@ -1016,9 +1016,13 @@ window.SubscriptionsSmartQuery = (function () {
           },
           { role: 'user', content: prompt },
 	        ],
-	        temperature: 0.1,
 	      };
 	      const utils = window.DPRLLMConfigUtils || {};
+	      if (utils.isOpenAIEndpoint?.(llm.baseUrl)) {
+	        payload.store = false;
+	      } else {
+	        payload.temperature = 0.1;
+	      }
 	      if (typeof utils.resolveMaxOutputTokens === 'function') {
 	        const maxTokens = utils.resolveMaxOutputTokens({
 	          baseUrl: llm.baseUrl,

@@ -3,6 +3,7 @@ import os
 import re
 import time
 from typing import List, Dict, Tuple, Any, Optional
+from urllib.parse import urlsplit
 
 import requests
 
@@ -10,7 +11,7 @@ import requests
 统一的 LLM 客户端封装。
 
 提供商/模型命名规则：'provider/model'，provider 大小写不敏感，model 保留大小写与路径。
-当前运行链路仅支持 DeepSeek；本地 reranker 不走 LLM API。
+DeepSeek 与 OpenAI 共用 Chat Completions 接口。
 """
 
 # 单次实验级别的全局 token 统计（需由调用方在实验开始前手动 reset）
@@ -37,6 +38,32 @@ GLOBAL_TOKENS = {
 GLOBAL_TIME_SECONDS: float = 0.0
 
 DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_OPENAI_MODEL = "gpt-6-luna"
+OPENAI_MAX_OUTPUT_TOKENS = 16 * 1024
+
+
+def is_openai_endpoint(base_url: str | None) -> bool:
+    try:
+        url = urlsplit((base_url or "").strip())
+        return url.scheme == "https" and url.hostname == "api.openai.com" and url.port in (None, 443)
+    except ValueError:
+        return False
+
+
+def resolve_pipeline_llm(deepseek_override: str) -> tuple[str, str, str]:
+    summary_base = os.getenv("SUMMARY_BASE_URL")
+    if is_openai_endpoint(summary_base):
+        return (
+            os.getenv("SUMMARY_API_KEY") or "",
+            os.getenv("SUMMARY_MODEL") or DEFAULT_OPENAI_MODEL,
+            summary_base,
+        )
+    return (
+        os.getenv("DEEPSEEK_API_KEY") or os.getenv("SUMMARY_API_KEY") or "",
+        os.getenv(deepseek_override) or os.getenv("SUMMARY_MODEL") or os.getenv("DEEPSEEK_MODEL") or "deepseek-v4-flash",
+        os.getenv("DEEPSEEK_BASE_URL") or summary_base or DEFAULT_DEEPSEEK_BASE_URL,
+    )
 
 
 def reset_global_tokens():
@@ -147,6 +174,8 @@ class LLMClient:
         try:
             url = (base_url or self.base_url or '').lower()
             model = str(self.model or '').strip().lower()
+            if is_openai_endpoint(url):
+                return 'openai'
             if 'deepseek' in url:
                 return 'deepseek'
             if model.startswith('deepseek-'):
@@ -540,8 +569,16 @@ class LLMClient:
         last_error: Exception | None = None
         for attempt_idx, req_base in enumerate(request_bases, start=1):
             request_url = self._build_chat_completions_url(req_base)
+            request_payload = payload
+            if is_openai_endpoint(req_base):
+                request_payload = payload.copy()
+                max_tokens = request_payload.pop("max_tokens", OPENAI_MAX_OUTPUT_TOKENS)
+                request_payload["max_completion_tokens"] = min(max_tokens, OPENAI_MAX_OUTPUT_TOKENS)
+                request_payload["store"] = False
+                for key in ("temperature", "top_p", "frequency_penalty", "presence_penalty", "thinking"):
+                    request_payload.pop(key, None)
             try:
-                response = requests.post(request_url, headers=headers, json=payload, timeout=120)
+                response = requests.post(request_url, headers=headers, json=request_payload, timeout=120)
                 response.raise_for_status()
                 try:
                     response_data = response.json()
@@ -647,16 +684,8 @@ class LLMClient:
                 last_error = e
                 if self._is_authentication_error(e):
                     print(
-                        "LLM 鉴权失败：当前 API Key 无效或无权限，请在本地配置中更新 DeepSeek API Key 后重试。"
+                        "LLM 鉴权失败：请检查当前服务商的 API Key 和模型权限。"
                     )
-                    if hasattr(e, "response") and e.response is not None:
-                        try:
-                            print("错误详情(JSON):", e.response.json())
-                        except ValueError:
-                            try:
-                                print("错误详情(TEXT):", e.response.text[:500])
-                            except Exception:
-                                pass
                     raise
                 if response_format is not None and self._is_structured_output_unsupported_error(e):
                     raise
@@ -788,7 +817,7 @@ def parse_provider_model(model_str: str) -> Tuple[str, str]:
     - "deepseek/deepseek-v4-flash" -> ("deepseek", "deepseek-v4-flash")
     """
     if not isinstance(model_str, str) or '/' not in model_str:
-        raise ValueError("缺少模型提供商：请使用 'deepseek/model' 格式，例如 'deepseek/deepseek-v4-flash'")
+        raise ValueError("缺少模型提供商：请使用 'provider/model' 格式")
     provider, model = model_str.split('/', 1)
     return provider.lower(), model
 
@@ -807,7 +836,7 @@ class ClientFactory:
         """
         model_env = (os.getenv('LLM_MODEL') or '').strip()
         if not model_env:
-            raise ValueError("缺少必要环境变量: LLM_MODEL（格式为 'deepseek/model'）")
+            raise ValueError("缺少必要环境变量: LLM_MODEL（格式为 'provider/model'）")
 
         provider, model = parse_provider_model(model_env)
         api_key = (os.getenv('LLM_API_KEY') or '').strip() or None
@@ -816,7 +845,13 @@ class ClientFactory:
         if provider == 'deepseek':
             base_url = base_url or DEFAULT_DEEPSEEK_BASE_URL
             return DeepSeekClient(api_key=api_key or os.getenv('DEEPSEEK_API_KEY', ''), model=model, base_url=base_url)
-        raise ValueError(f"当前仅支持 DeepSeek API，请使用 'deepseek/模型名'，当前 provider={provider}")
+        if provider == 'openai':
+            return LLMClient(
+                api_key=api_key or os.getenv('OPENAI_API_KEY', ''),
+                model=model,
+                base_url=base_url or DEFAULT_OPENAI_BASE_URL,
+            )
+        raise ValueError(f"不支持的模型提供商：{provider}（支持 deepseek、openai）")
 
     @staticmethod
     def from_config(_config: dict | None = None):

@@ -31,6 +31,7 @@ from daily_report_state import (
     merge_daily_state,
     save_daily_state,
 )
+from llm import DEFAULT_OPENAI_MODEL, LLMClient, is_openai_endpoint
 from paper_dedupe import deduplicate_papers
 from starter_pack_guide import (
     _escape,
@@ -90,6 +91,8 @@ def _slug_ascii(text: str) -> str:
 
 def _resolve_summary_env() -> Dict[str, str]:
     env = os.environ.copy()
+    if is_openai_endpoint(env.get("SUMMARY_BASE_URL")):
+        return env
     api_key = (
         str(os.getenv("SUMMARY_API_KEY") or "").strip()
         or str(os.getenv("DEEPSEEK_API_KEY") or "").strip()
@@ -675,6 +678,8 @@ def _generate_or_load_guide(
     env = _resolve_summary_env()
     model = env.get("SUMMARY_MODEL") or env.get("DEEPSEEK_MODEL") or "deepseek-v4-flash"
     endpoint = env.get("SUMMARY_BASE_URL") or env.get("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"
+    if is_openai_endpoint(endpoint):
+        model = env.get("SUMMARY_MODEL") or DEFAULT_OPENAI_MODEL
     key = guide_cache_key(plan["profile"], papers, model, endpoint)
     cache_path = root / ".local-runs/topic-research-cache/guides" / f"{key}.json"
     if cache_path.exists():
@@ -687,12 +692,12 @@ def _generate_or_load_guide(
         if guide_client_factory is not None:
             client = guide_client_factory()
         else:
-            from llm import DeepSeekClient
-
-            api_key = env.get("SUMMARY_API_KEY") or env.get("DEEPSEEK_API_KEY") or ""
+            api_key = env.get("SUMMARY_API_KEY")
+            if not api_key and not is_openai_endpoint(endpoint):
+                api_key = env.get("DEEPSEEK_API_KEY")
             if not api_key:
                 raise RuntimeError("缺少导读模型凭据（SUMMARY_API_KEY / DEEPSEEK_API_KEY）")
-            client = DeepSeekClient(api_key, model, endpoint)
+            client = LLMClient(api_key, model, endpoint)
             client.kwargs.update(max_tokens=16000, thinking={"type": "disabled"})
     guide = generate_guide(plan["profile"], papers, client)
     write_json(cache_path, guide)
@@ -1163,10 +1168,10 @@ def run_research(
             step_env,
         )
 
-        # Step 4: 标准 4.llm_refine_papers.py（统一 DeepSeek 评分 + 中英摘要/速览）
+        # Step 4: 标准 4.llm_refine_papers.py（统一 大模型评分 + 中英摘要/速览）
         reporter.report(
             step_code="step4",
-            step_label="Step 4 DeepSeek 精排",
+            step_label="Step 4 大模型精排",
             force=True,
         )
         scoped_cfg_path = archive_dir / "scoped_config.yaml"

@@ -26,7 +26,7 @@ function sandbox() {
 function secretSandbox() {
   const s = sandbox();
   const code = fs.readFileSync('app/secret.session.js', 'utf8')
-    .replace(/\}\)\(\);\s*$/, 'window.probe = {fetchStaticSecretPayload, pingChatModels, init, resolveRerankerConfig, RERANKER_PROFILES};})();');
+    .replace(/\}\)\(\);\s*$/, 'window.probe = {fetchStaticSecretPayload, pingChatModels, init, setupOverlay, resolveRerankerConfig, RERANKER_PROFILES};})();');
   vm.runInContext(code, s.context);
   return s;
 }
@@ -70,6 +70,98 @@ async function testDeepSeekTimeoutAndHttpError() {
   assert.equal(timers.size, 0);
   context.fetch = async () => response(401);
   await assert.rejects(context.window.probe.pingChatModels(entries, null), /HTTP 401/);
+}
+
+async function testOpenAIWizardSwitchTestAndSave() {
+  const { context } = secretSandbox();
+  const nodes = {};
+  const makeNode = () => {
+    const attributes = new Map();
+    return {
+      style: {},
+      classList: { add() {}, remove() {}, toggle() {} },
+      listeners: {},
+      addEventListener(name, fn) { this.listeners[name] = fn; },
+      getAttribute: key => attributes.get(key),
+      setAttribute: (key, value) => attributes.set(key, value),
+      closest() { return this; },
+      replaceChildren(...options) { this.options = options; },
+    };
+  };
+  nodes['secret-gate-overlay'] = makeNode();
+  const modal = nodes['secret-gate-modal'] = makeNode();
+  Object.defineProperty(modal, 'innerHTML', {
+    set(html) {
+      for (const match of html.matchAll(/id="([^"]+)"/g)) nodes[match[1]] = makeNode();
+    },
+  });
+  context.document.getElementById = id => nodes[id] || null;
+  context.Option = function (label, value) { Object.assign(this, { label, value }); };
+  context.window.crypto = context.crypto = require('node:crypto').webcrypto;
+  Object.assign(context, { TextEncoder, btoa });
+  context.window.location.hostname = '127.0.0.1';
+  context.window.DPRLLMConfigUtils = require('../app/llm-config-utils.js');
+  context.window.decoded_secret_private = {
+    summarizedLLM: { apiKey: 'old-test-key', baseUrl: 'https://api.deepseek.com', model: 'deepseek-v4-pro' },
+  };
+
+  const calls = [];
+  context.fetch = async (url, options) => {
+    calls.push({ url, body: JSON.parse(options.body), headers: options.headers });
+    return url.endsWith('/api/local/secret')
+      ? response(200, { ok: true })
+      : response(200, { choices: [{ message: { content: 'hello world' } }] });
+  };
+  const openWizard = () => {
+    context.window.probe.setupOverlay(false);
+    nodes['secret-setup-password'].value = 'LocalTest123!';
+    nodes['secret-setup-password-confirm'].value = 'LocalTest123!';
+    nodes['secret-setup-next'].listeners.click();
+  };
+  openWizard();
+  const provider = nodes['secret-setup-provider'];
+  const apiKey = nodes['secret-setup-llm'];
+  const model = nodes['secret-setup-llm-model-select'];
+  assert.equal(provider.value, 'deepseek');
+  assert.equal(apiKey.value, 'old-test-key');
+  assert.equal(model.value, 'deepseek-v4-pro');
+
+  provider.value = 'openai';
+  provider.listeners.change();
+  assert.equal(apiKey.value, '');
+  assert.deepEqual(model.options.map(option => option.value), ['gpt-6-luna', 'gpt-6.1-terra']);
+  assert.equal(model.value, 'gpt-6-luna');
+  apiKey.value = 'openai-test-key';
+  model.value = 'gpt-6.1-terra';
+  await nodes['secret-setup-generate'].listeners.click();
+  assert.equal(calls.length, 0, 'a new configuration must be tested before saving');
+
+  await nodes['secret-setup-llm-test'].listeners.click();
+  assert.match(nodes['secret-setup-llm-status'].textContent, /配置可用/);
+  assert.equal(calls[0].url, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(calls[0].headers.Authorization, 'Bearer openai-test-key');
+  assert.equal(calls[0].body.model, 'gpt-6.1-terra');
+  assert.equal(calls[0].body.max_completion_tokens, 1024);
+  await nodes['secret-setup-generate'].listeners.click();
+  assert.equal(calls.length, 2, nodes['secret-setup-error'].textContent);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8567/api/local/secret');
+  assert.equal(calls[1].body.secret.llmProvider.type, 'openai');
+  assert.deepEqual(calls[1].body.secret.summarizedLLM, {
+    apiKey: 'openai-test-key', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.1-terra',
+  });
+  assert.deepEqual(calls[1].body.secret.chatLLMs[0].models, ['gpt-6.1-terra']);
+  assert.ok(calls[1].body.payload.ciphertext);
+  assert.equal(calls[1].body.payload.ciphertext.includes('openai-test-key'), false);
+
+  for (const retiredModel of ['gpt-4.1-mini', 'gpt-5-mini']) {
+    context.window.decoded_secret_private.summarizedLLM.model = retiredModel;
+    openWizard();
+    assert.equal(nodes['secret-setup-llm'].value, 'openai-test-key');
+    assert.equal(nodes['secret-setup-llm-model-select'].value, 'gpt-6-luna');
+    assert.match(nodes['secret-setup-llm-status'].textContent, /测试通过后保存/);
+    await nodes['secret-setup-generate'].listeners.click();
+    assert.equal(calls.length, 2, 'the fallback model must be tested before saving');
+  }
 }
 
 async function testSecretErrorUiPreservesPasswordAndCanRetry() {
@@ -174,7 +266,7 @@ async function testLegacyLocalRerankerMovesToCloud() {
 }
 
 (async () => {
-  for (const test of [testLegacyLocalRerankerMovesToCloud, testSecretReadFailuresAndRetry, testDeepSeekTimeoutAndHttpError, testSecretErrorUiPreservesPasswordAndCanRetry,
+  for (const test of [testLegacyLocalRerankerMovesToCloud, testSecretReadFailuresAndRetry, testDeepSeekTimeoutAndHttpError, testOpenAIWizardSwitchTestAndSave, testSecretErrorUiPreservesPasswordAndCanRetry,
     testResetWaitsForAcknowledgement, testWorkflowReturnsDispatchResultBeforeMonitoring]) {
     await test();
     console.log(test.name + ' passed');
