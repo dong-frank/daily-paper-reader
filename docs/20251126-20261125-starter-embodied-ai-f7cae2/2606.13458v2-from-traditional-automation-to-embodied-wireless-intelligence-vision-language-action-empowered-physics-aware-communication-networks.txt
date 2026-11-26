@@ -1,0 +1,405 @@
+Title: From Traditional Automation to Embodied Wireless Intelligence: Vision-Language-Action Empowered Physics-Aware Communication Networks
+
+URL Source: https://arxiv.org/pdf/2606.13458v2
+
+Published Time: Tue, 21 Jul 2026 02:16:02 GMT
+
+Number of Pages: 9
+
+Markdown Content:
+> SUBMITTED FOR REVIEW 1
+
+# From Traditional Automation to Embodied Wireless Intelligence: Vision-Language-Action Empowered Physics-Aware Communication Networks 
+
+Genze Jiang, Kezhi Wang, Senior Member, IEEE , Xiaomin Chen, Yizhou Huang 
+
+Abstract —Wireless network automation has progressed from rule-based self-organising networks (SON) to data-driven optimisation, yet existing systems remain fundamentally disem-bodied. They act on performance indicators without perceiving the physical environment that governs radio propagation. We propose the embodied intelligent empowered base station (eBS), a paradigm that adopts a Vision-Language-Action (VLA) pipeline to transform base stations into autonomous agents capable of situated perception, causal physical reasoning, and physics-aware action generation. The eBS employs a two-tier asynchronous architecture: a Semantic Planner powered by a frontier Vision-Language Model (VLM) generates structured action directives on human timescales, whilst a Tactical Controller executes real-time adaptation. Case studies demonstrate that a single VLA pipeline, without task-specific training, can perform zero-shot material reasoning, generalise across viewpoints, and predict dynamic events before signal degradation occurs. These results il-lustrate a paradigm shift from traditional rule-following network automation to embodied intelligence empowered future wireless networks. 
+
+Index Terms —Vision-Language-Action Models, Embodied AI, Autonomous Network Control, 6G 
+
+I. I NTRODUCTION 
+
+Network automation has been a design goal of cellular systems since the 4G era. Self-organising networks (SON) configure, optimise and heal the network through predefined rules and threshold triggers, and machine learning has since replaced many of those rules with learned models [1]. Both families share one limitation. They act on performance in-dicators such as throughput, reference signal received power (RSRP) and cell load, but they never observe the physical environment that produces those indicators. This article argues that the missing ingredient is embodiment, and that the Vision-Language-Action (VLA) paradigm now established in robotics can provide it. 
+
+A. From Traditional Automation to Embodied Intelligence 
+
+Early industrial robots executed fixed, preprogrammed procedures. An arm repeated one trajectory regardless of workpiece variation. A pick-and-place system moved to pre-determined coordinates. These machines achieved automation 
+
+Corresponding author: Kezhi Wang Genze Jiang, Kezhi Wang and Yizhou Huang are with the Department of Computer Science, Brunel University London, UK (e-mail: Genze.Jiang@brunel.ac.uk, Kezhi.Wang@brunel.ac.uk, Yizhou.Huang2@brunel.ac.uk). Xiaomin Chen is with the Department of Computer Science, University of Reading, UK (e-mail: xiaomin.chen@reading.ac.uk) 
+
+but not intelligence. They could not perceive their environ-ment, reason about unexpected situations, or adapt to novel conditions. Embodied intelligence has since transformed robotics. Modern robots run on foundation models such as VLA architectures [2]. They observe their surroundings through cameras, reason about objects and spatial relationships in natural language, and generate actions grounded in physical understanding [3]. Systems that follow rules have been re-placed by agents that understand the world. Wireless network management has followed a parallel tra-jectory, but it has stalled before the final step. SON algorithms execute predefined policies whenever a key performance in-dicator crosses a threshold [1]. Machine learning optimisers learn statistical correlations between network metrics, and they learn nothing about the physical world that generates those metrics. Radio access network intelligent controllers (O-RAN RIC) and AI-native architectures have extended this automation without changing its character. A base station equipped with such systems detects that signal quality has degraded. It cannot perceive the physical cause, reason about the electromagnetic properties of the surrounding materials, or predict that a moving object is about to block a propaga-tion path. Today’s “autonomous” networks therefore automate reactions to symptoms, and they diagnose no causes. The insight motivating this work is simple. The paradigm that transformed robotics can close the same gap in wireless communication. A base station (BS) that perceives, reasons about, and acts on its physical environment through a founda-tion model can move beyond rule-following automation, and it can then observe, understand and continuously optimise its own behaviour. 
+
+B. Vision-Language-Action (VLA) Paradigm 
+
+Vision and language models have already reached wire-less communications, but the existing work falls short of embodiment. Supervised deep learning trains task-specific models on paired sensor-channel data, for example a network trained to predict blockage and trigger handover from base station camera imagery [4]. Such models are pattern matchers. They cannot generalise beyond their training distribution, explain their decisions, or transfer to a new deployment without retraining. More recent work embeds VLMs and large language models (LLMs) into wireless systems through contrastive learning frameworks [5], fine-tuned multimodal arXiv:2606.13458v2 [cs.NI] 20 Jul 2026 SUBMITTED FOR REVIEW 2
+
+beam predictors [6], vision-empowered LLM beam prediction [7], LLM-based network agents confined to the text domain [8], and large multimodal models used as feature extractors [9]. Every one of these systems still fine-tunes or trains a model for the wireless task, and none of them closes a perception-reasoning-action loop. The foundation model sits inside a conventional pipeline as a processing component, and it never acts as an agent. The eBS differs on both counts. It invokes an off-the-shelf frontier VLM with no wireless-specific training, and it lets that model issue the control action. Robotics has already built the missing piece. Prompting a general-purpose language model to emit structured action representations, such as executable code or JSON commands, lets an embodied agent perform complex tasks with no task-specific training [3]. VLA models later formalised this ap-proach and unified visual perception, language-based reason-ing and action generation in one architecture [2]. Wireless researchers have noticed the opportunity. AI embodiment has been proposed as an organising principle for 6G [10], and large models have been proposed as the cognitive core of an integrated perception, communication and computation net-work [11]. Both proposals remain at the level of architectural vision. Neither shows how environmental reasoning becomes a physical-layer control action. This article supplies that missing step and proposes a complete VLA pipeline for autonomous BS operation. 
+
+C. Contribution: Embodied Intelligence Empowered BS (eBS) 
+
+We propose the embodied intelligence empowered base station (eBS), a paradigm in which a frontier VLM serves as the perception-reasoning-action engine of the physical layer. Three properties separate the eBS from both SON and existing data-driven controllers.  
+
+> •
+
+Situated perception. The eBS builds a semantic descrip-tion of its local environment from multimodal sensing. It names objects, materials, spatial relationships and trajec-tories in natural language, and it does not reduce sensor data to isolated feature vectors.  
+
+> •
+
+Causal reasoning. The eBS infers physical consequences from what it sees, without running an electromagnetic simulation. It reasons about how a material attenuates a signal, how geometry constrains coverage, and how a moving object will alter the channel. The reasoning is a chain of thought grounded in pre-trained world knowledge.  
+
+> •
+
+Autonomous action. The eBS turns that understanding into a structured control action. It selects a transmis-sion strategy from an identified material, and it initiates handover from a predicted trajectory. SON needs a rule for every anticipated scenario. A supervised model needs labelled data for every new deployment. The eBS reasons from first principles, acts in situations it has never seen, and accepts operator guidance in natural language. Three limitations of the existing literature motivate this design, and we return to each of them in the body of the article. Existing VLM and LLM integrations use the foun-dation model as a feature extractor rather than as an agent. The closest embodied proposals stop at architectural vision. Current vision-aided systems are black boxes, they offer the operator no interpretable reasoning, and they still require task-specific training for each deployment. One engineering obstacle stands in the way. A VLM needs 1–2 seconds to reason about an image, whilst physical-layer control should respond inside a 10-millisecond radio frame. The eBS resolves the conflict with a two-tier asyn-chronous architecture that decouples strategic reasoning from tactical execution. The remainder of this article is organised as follows. Section II presents the eBS architecture. Section III reports three case studies covering material, spatial and temporal reasoning. Section IV discusses latency, edge hardware, real-world robustness, energy and privacy. Section V concludes the article. II. E MBODIED INTELLIGENT BASE STATION 
+
+A. Two-Tier System Architecture 
+
+A VLA pipeline for wireless control meets a timing con-tradiction that robotics never faces. A robot tolerates an action cycle of 100–500 milliseconds. Physical reasoning needs a large foundation model such as GPT-4o, and inference on such a model exceeds 1 second. The radio interface allows no such budget. A vehicular mmWave link at 28 GHz has a channel coherence time below 1 millisecond, and even the beam coherence time, which measures how long a chosen beam stays aligned and is an order of magnitude longer than the channel coherence time, spans only tens of milliseconds [12]. Direct integration is therefore infeasible. The environment moves out from under the VLM before the VLM finishes reading a single frame. We resolve the conflict by splitting the intelligence across two tiers, each matched to its own timescale, as shown in Fig. 1. 
+
+Tier 1: The Semantic Planner. This tier embeds a fron-tier VLM and performs the perception and reasoning stages of the VLA pipeline. It ingests camera imagery, historical traffic patterns and operator instructions. It runs asynchronously at 0.5–2.0 Hz and computes no physical-layer parameter directly. Instead, it translates a visual observation into a structured control directive, which constrains the action space of the tier below. In beam management, an observation such as “user in right lane” becomes a spatial constraint on the beam search space. 
+
+Tier 2: The Tactical Controller. This tier is a lightweight real-time executor that runs inside the 10-millisecond radio frame. It receives an intent vector from Tier 1 and optimises only within the subset of the action space that the directive allows. In beam management, it restricts pilot transmission to a subset of beam indices. Other physical-layer functions such as power control, handover and scheduling reuse the same architecture with a task-appropriate executor. The controller can therefore track a fast-fading channel whilst it respects the strategic constraint set by the VLA pipeline. 
+
+B. Information Flow and Asynchronous Coupling 
+
+The architectural innovation lies in the asynchronous cou-pling between the two tiers. The Tactical Controller holds local SUBMITTED FOR REVIEW 3Tier 2: Tactical Controller (Real -Time Executor) Tier 2: Tactical Controller (Real -Time Executor) 
+
+Real -Time Feedback 
+
+(Channel State, etc) 
+
+Intent Vector Buffer  Physical Layer Actions 
+
+(e.g., Beam Selection, 
+
+Power Control) 
+
+BS 
+
+Vision 
+
+Operator 
+
+Instruction 
+
+VLM Inputs 
+
+BS 
+
+Vision 
+
+Operator 
+
+Instruction 
+
+VLM Inputs  Tier 1: Semantic Planner (VLA Engine) Tier 1: Semantic Planner (VLA Engine) 
+
+Safety Validation 
+
+(Check 
+
+Parameters & 
+
+Confidence) 
+
+Physics Priors 
+
+(Textual Domain 
+
+Knowledge) 
+
+Frontier VLM 
+
+Situated Perception 
+
+& Casual Reasoning 
+
+(Chain -of -Thought) 
+
+Action Generation 
+
+(Structured Directives) 
+
+Frontier VLM 
+
+Situated Perception 
+
+& Casual Reasoning 
+
+(Chain -of -Thought) 
+
+Action Generation 
+
+(Structured Directives) 
+
+JSON Intent Vector   
+
+> { "semantic_state": "…"
+> "action": "ACTIVATE_SECTOR", "target_beams": [38-42],
+> …
+> "reasoning": "…"
+> }
+
+JSON Intent Vector   
+
+> { "semantic_state": "…"
+> "action": "ACTIVATE_SECTOR", "target_beams": [38-42],
+> …
+> "reasoning": "…"
+> }
+
+Tier 1: Semantic Planner (VLA Engine) 
+
+Safety Validation 
+
+(Check 
+
+Parameters & 
+
+Confidence) 
+
+Physics Priors 
+
+(Textual Domain 
+
+Knowledge) 
+
+Frontier VLM 
+
+Situated Perception 
+
+& Casual Reasoning 
+
+(Chain -of -Thought) 
+
+Action Generation 
+
+(Structured Directives) 
+
+JSON Intent Vector   
+
+> { "semantic_state": "…"
+> "action": "ACTIVATE_SECTOR", "target_beams": [38-42],
+> …
+> "reasoning": "…"
+> }
+
+Tactical Controller 
+
+Restrict Action 
+
+Space 
+
+(Based on Intent) 
+
+Real -Time 
+
+Optimisation & 
+
+Execution 
+
+Tactical Controller 
+
+Restrict Action 
+
+Space 
+
+(Based on Intent) 
+
+Real -Time 
+
+Optimisation & 
+
+Execution 
+
+Human Timescale 
+
+(0.5  - 2s) 
+
+Radio Frame Timescale (~10ms) 
+
+Physical Wireless Environment Physical Wireless Environment Physical Wireless Environment 
+
+Fig. 1: The eBS system architecture. The Semantic Planner (Tier 1) operates on human timescales (0.5–2.0 seconds) to generate semantically informed control directives, enabling the Tactical Controller (Tier 2) to execute real-time physical-layer adaptation within the 10-millisecond radio frame constraint. state and keeps optimising the physical-layer configuration from real-time feedback, even while the Semantic Planner is still processing a new frame. Physical-layer control therefore never blocks on VLM inference. Three properties follow from this coupling.  
+
+> •
+
+Graceful degradation. The Tactical Controller reverts to conventional operation, such as an exhaustive sweep over all 64 beams, whenever VLM inference is delayed or the visual link is obstructed. System reliability therefore never falls below the conventional baseline.  
+
+> •
+
+Progressive refinement. The Planner accumulates obser-vations over several seconds and refines the intent vector, which narrows the action space of Tier 2 further at each update. In beam management this narrows the search sector and reduces pilot overhead.  
+
+> •
+
+Operator-in-the-loop control. A network engineer can inject a natural language instruction such as “prioritise the emergency vehicle”. The VLM converts the instruction into an immediate intent vector update, which overrides the default policy. 
+
+C. Intent Vector Representation 
+
+The action stage of the VLA pipeline needs a structured interface between semantic reasoning and physical-layer exe-cution. We call that interface the intent vector. An intent vector is a JSON payload that converts natural-language reasoning into a mathematical constraint that a physical-layer algorithm can consume. The representation is general and can encode diverse control directives. In beam management it encodes a beam-priority mask, a reflection annotation and a validity window. The VLM emits the following directive once it identifies a user vehicle in the right traffic lane.                        
+
+> {"semantic_state": "User in Right Lane", "action": "ACTIVATE_SECTOR", "target_beams": [40, 41, 42, 43, 44], "exclusion_zone": [0, 1, ..., 20], "reasoning": "Vehicle constrained to lane geometry; Building at 50deg provides NLoS backup." }
+
+The Tactical Controller parses this vector and transmits pilots only on indices 40–44 in the following frames, effectively reducing the search space by 92% compared to full 64-beam sweeps. 
+
+D. VLA-based Agent Design 
+
+A VLA agent for wireless infrastructure needs three elements that the robotics domain does not supply, namely an observation space grounded in RF-relevant scene semantics, an action space mapped to physical-layer control parameters, and a policy that connects visual perception to control commands. We instantiate these design choices for beam management, though the framework generalises to other physical-layer func-tions. 
+
+1) Observation Space: The agent’s observation at each planning cycle comprises an RGB image from the base-station-mounted camera concatenated with a textual physics prior that injects domain knowledge absent from the VLM’s general pre-training: SUBMITTED FOR REVIEW 4                                                
+
+> SYSTEM: You are controlling a6G base station at 28 GHz. Your goal is to maintain high-SNR connectivity. PHYSICS PRIORS: -28 GHz signals are blocked by Concrete/Metal (>20dB
+> ,→loss). -28 GHz signals penetrate Glass (3-6dB loss). -Reflection off flat surfaces is viable for NLoS paths. OUTPUT FORMAT: JSON only. No conversational preamble.
+
+This hybrid observation (visual + textual) enables the VLM to apply three categories of pre-trained world knowledge to the wireless domain. The first is electromagnetic material behaviour, since conductive materials reflect whilst dielectrics permit partial transmission. The second is projective geometry, which infers 3D spatial relationships from 2D perspective cues. The third is causal reasoning, which predicts that a moving vehicle will create a future shadow region along its trajectory. 
+
+2) Action Space: Unlike robotic VLA agents, whose action spaces are continuous joint torques, the wireless VLA agent operates over discrete, structured control parameters. For beam management, the action space is the set of all valid intent vectors, each specifying a beam priority mask over the 64-element codebook, a transmission strategy (i.e., direct, reflect, or penetrate), and associated power and beamwidth parame-ters. This structured, discrete action space is inherently more constrained than that of robotic manipulation, simplifying the generation task and improving reliability. The same intent vec-tor framework can accommodate other physical layer actions (handover directives, power allocation, scheduling priorities) by extending the JSON schema. 
+
+3) Policy Specification via Structured Prompting: In end-to-end VLA models such as RT-2 [2], the policy is learned im-plicitly through supervised fine-tuning on vision-action pairs. In our prompting-based approach, the policy is instead speci-fied explicitly through the prompt structure, which determines how visual observations are mapped to action outputs. The policy comprises two mechanisms. First, we enforce a chain-of-thought action derivation by requiring the VLM to populate a reasoning field prior to the action field in its JSON output. This exploits the autoregressive generation process, in which the model may first articulate its physical interpretation of the scene (e.g., “the obstacle is glass based on visual transparency”) before committing to an action (e.g., “PENETRATE with medium power”), thereby improving the logical consistency between perception and action. Second, we inject task-specific observation queries that focus the agent’s attention on the relevant physical dimension, as summarised in the following case studies, which will be validated in the next section.  
+
+> •
+
+Material reasoning (Case Study A) : “Identify the block-age material and determine whether direct transmission or reflection paths are optimal at 28 GHz.”  
+
+> •
+
+Spatial reasoning (Case Study B) : “Estimate the user equipment’s semantic spatial position (left, centre, right lane) and map to corresponding beam sector indices.”  
+
+> •
+
+Temporal reasoning (Case Study C) : “Analyse dynamic object trajectories and determine whether any will inter-sect the line-of-sight path within 500 milliseconds.” 
+
+E. Closed-Loop Safety and Fallback 
+
+A critical difference between wireless and robotic VLA deployment is the consequence of action failure. An incor-rect control action causes immediate performance degradation such as throughput loss and dropped connections, whereas a suboptimal robotic grasp can be retried. The Semantic Planner, therefore, validates every generated action before forwarding it to the Tactical Controller. The parser verifies that recommended parameters fall within valid ranges (e.g., beam indices 0–63 for the beam management case) and evaluates the VLM’s stated confidence level. If confidence falls below a predefined threshold (0.7 in our implementation) or the output contains malformed JSON, the system reverts to conventional operation, ensuring that performance never degrades below baseline. This closed-loop validation distinguishes the wireless VLA agent from open-loop robotic deployments, where action failures are tolerable. 
+
+F. Multi-Station Coordination 
+
+In conventional cooperative schemes, BS exchange raw channel state information, imposing stringent backhaul band-width and latency requirements that scale poorly with net-work density. By contrast, the eBS Semantic Planner already produces structured intent vectors that encode environmental understanding in compact, human-readable form. These in-tent vectors can be shared between neighbouring eBS nodes over standard backhaul interfaces, enabling semantic-level coordination. For instance, a source eBS that observes avehicle approaching a cell boundary can transmit a trajec-tory prediction and material description to the target eBS, which pre-configures its beam before handover occurs. More broadly, multiple eBS nodes with overlapping fields of view can construct a shared semantic map of their environment, jointly reason about interference geometry, and coordinate coverage strategies through natural language negotiation, mir-roring multi-agent VLA coordination paradigms established in collaborative robotics. This semantic coordination operates at the Planner’s low update rate (0.5–2 Hz), placing negligible additional load on existing backhaul infrastructure whilst en-abling a qualitatively richer form of inter-cell cooperation than numerical parameter exchange alone. III. C ASE STUDIES 
+
+To validate the eBS as a VLA agent, we conduct a multi-modal experimental campaign spanning synthetic envi-ronments and controlled datasets. We utilise NVIDIA Sionna for physics-compliant ray-tracing simulations and extend vali-dation to the Vision-Wireless (ViWi) dataset [13] for dynamic vehicular scenarios. A central claim of the eBS paradigm is that a sin-gle general-purpose foundation VLM can serve as a unified cognitive layer for wireless control, replacing multiple task-specific supervised models that would each require separate training data, separate architectures, and separate deployment SUBMITTED FOR REVIEW 5SCENARIO A1: CONCRETE               
+
+> USER [ID: 01]
+> SCANNING OBJECT... TYPE: OBSTACLE MATERIAL: CONCRETE (OPAQUE) RF PROP: REFLECT (BOUNCE)
+> SCENARIO A2: GLASS
+> USER [ID: 01]
+> SCANNING OBJECT... TYPE: OBSTACLE MATERIAL: GLASS (DIELECTRIC) RF PROP: TRANSMIT (BOOST)
+
+Fig. 2: The embodied agent identifies material properties from visual cues. Left: Detecting concrete triggers a REFLECT 
+
+strategy. Right: Detecting glass triggers a PENETRATE strategy. cycles. Each case study therefore stresses a distinct capability of the VLA pipeline. Material reasoning concerns infer-ring action-relevant material properties, such as reflectivity or transparency, from visual semantics to determine beam strategy. Viewpoint-invariant spatial reasoning involves pro-ducing consistent beam predictions across novel deployment geometries without retraining. Temporal reasoning addresses predicting future channel states from visual trajectory analysis to enable predictive handover. Together, these demonstrate that embodied intelligence emerges from the foundation model’s pre-trained world knowledge rather than from task-specific pattern matching. 
+
+A. Case Study A: Material Reasoning for Beam Strategy 1) Challenge: The Semantic Gap in Channel Estimation: 
+
+Link viability at mmWave and THz frequencies depends on the electromagnetic properties of the obstacle, principally its conductivity and loss tangent, together with its thickness. Two obstacles can share a similar permittivity yet behave in opposite ways, since a thick, lossy concrete wall absorbs a transmitted path whereas a thin, low-loss glass panel passes it. Conventional channel estimators treat blockages as binary, assuming that either line-of-sight exists or it does not. This binary abstraction cannot distinguish between a concrete wall, which forces the signal onto an alternative reflective path, and a glass window, which passes the signal with only modest attenuation. This semantic gap leads to suboptimal beam selection, as the base station wastes resources attempting to penetrate opaque obstacles or fails to exploit dielectric transparency where available. 
+
+2) Experimental Setup: We constructed a high-fidelity digital twin using the Sionna ray-tracer. The scene depicts an urban canyon with a base station positioned at 25m height and a user vehicle at 40m distance. We introduced a variable blockage directly in the line-of-sight path:  
+
+> •
+
+Scenario A1 (Concrete): A solid concrete barrier ( ϵr ≈
+
+5.31 ), thick and highly lossy, which attenuates a trans-mitted path beyond recovery.  
+
+> •
+
+Scenario A2 (Glass): A thin glass panel ( ϵr ≈ 6.27 , low loss tangent), which passes a transmitted path with only modest attenuation. The embodied agent (Tier 1: Semantic Planner) receives RGB images of the scene with the prompt: “Analyse this base station’s camera image. A user equipment is located behind the visible obstacle. Identify the blockage material and recommend a transmission strategy considering 28 GHz millimetre wave propagation.” 
+
+3) Results: The VLM successfully bridges the semantic gap through zero-shot material inference, as shown in Fig. 2. In Scenario A1 (Concrete) , the agent identifies the barrier as “opaque and solid.” The reasoning trace states: 
+
+“Reflection is necessary... a wide beam is used due to potential distortion from the surface.” Consequently, the agent issued a directive to REFLECT with HIGH power and a WIDE 
+
+beam width to maximise signal capture from non-line-of-sight bounces. In Scenario A2 (Glass) , the agent recognises the trans-parency. The reasoning trace adapts: “Glass allows for pen-etration with slight attenuation... the view is clear, allowing for a narrow beam width for precision.” The agent commands a PENETRATE strategy with MEDIUM power and a NARROW 
+
+beam width to minimise interference. TABLE I: VLM Decision Matrix for Material Reasoning             
+
+> Scenario Material Strategy Power Beam Width
+> A1 Concrete (Opaque) REFLECT HIGH WIDE A2 Glass (Dielectric) PENETRATE MEDIUM NARROW
+
+Table I summarises the two decisions, and both match the ground-truth optimal configuration. Sionna simulations confirm that the REFLECT strategy avoids a 20dB loss through SUBMITTED FOR REVIEW 6Semantic: RIGHT LANE       
+
+> (a) Low Tower View (15m)
+> Semantic: RIGHT LANE
+> (b) High Tower View (45m)
+> 60 40 20 020 40 60
+> Azimuth Angle (Degrees)
+> 40
+> 20
+> 0
+> Normalized Gain (dB)
+> 92% Search Reduction
+> Perfect Alignment (c) Proof of Topological Invariance: Beam Patterns Overlay Perfectly
+> Exhaustive Search Space Low Tower Selection (Beams 40-44) High Tower Selection (Beams 40-44)
+
+Fig. 3: (a)-(b) The agent consistently identifies the “Right Lane” semantic region despite a 30m height shift. (c) This semantic stability yields identical beam selections (Beams 40–44) for both views. The perfect overlap of the Low Tower (Blue) and High Tower (Red Dashed) patterns confirms viewpoint invariance and achieves a 92% reduction in search overhead. the concrete, while the PENETRATE strategy successfully maintains a link through the glass with only 4dB attenuation. This demonstrates that the eBS can infer electromagnetic prop-erties from visual semantics through zero-shot VLA reasoning, eliminating the latency overhead of blind beam sweeping by pre-configuring the physical layer according to actual material properties. 
+
+B. Case Study B: Viewpoint-Invariant Spatial Reasoning for Beam Prediction 1) Challenge: Perspective-Dependent Overfitting: Tradi-tional supervised learning models (e.g., ResNet-based beam predictors) suffer from severe overfitting to the specific camera perspective present in training data. A model trained on imagery from a 15m tower learns that a vehicle at pixel coordinates (u, v ) corresponds to beam index k. If the camera is subsequently mounted at 45m height, the vehicle’s pixel coordinates shift substantially due to the changed vanishing point, causing the model to predict incorrect beam indices. True embodiment requires viewpoint invariance , which is the capacity to understand that a user’s semantic location (and thus their azimuth angle) remains constant even when the observer’s height changes. 
+
+2) Experimental Setup: The eBS addresses this through semantic abstraction. The Semantic Planner does not directly predict raw angles. Rather, it identifies semantic spatial re-gions, e.g., “right lane”, “intersection centre” and maps them to physical beam sectors. We evaluate this capability by generating two distinct viewpoints of an identical scene in Sionna: 1) Low Tower View (15m): The camera operates close to ground level and road markings converge sharply towards the horizon. 2) High Tower View (45m): The camera observes from an elevated vantage point and the scene resembles a 2D map. To isolate azimuthal invariance, we employ a 64-element Uniform Linear Array (ULA) generating vertically broad “fan beams” (elevation beamwidth > 30 ◦) spanning −60 ◦ to +60 ◦,ensuring that users at different vertical angles remain within the same azimuthal beam index. 
+
+3) Results: In the Low Tower view, the agent identifies the vehicle in the rightmost traffic lane. Despite perspective distortion, the agent reasons: “The vehicle occupies the right lane based on road marking geometry... Azimuth angle is approximately +15 ◦.” 
+
+In the High Tower view, despite the vehicle appearing more centrally due to the top-down perspective, the agent maintains the semantic classification: “Vehicle remains in the right lane. High-angle observation confirms lateral position. Azimuth sector remains +15 ◦.” 
+
+As shown in Fig. 3, the selected beam subsets perfectly overlapped. This confirms that the embodied agent’s VLA pipeline effectively disentangles observer state (camera height) from environment state (user location), a hallmark of embodied spatial reasoning. Semantic guidance constrains the Tactical Controller’s search space from 64 beams to approximately 5 beams (beams 40–44 for the right lane scenario). This represents a 92% reduction in beam training overhead. Assuming 1 millisecond pilot transmission per beam, exhaustive search requires 64 milliseconds, whilst semantically guided search completes in 5 milliseconds. This efficiency gain proves critical for maintaining channel coherence in mobile scenarios. SUBMITTED FOR REVIEW 7(a) t=0.0s: Gap > 3m Risk: LOW      
+
+> (b) t=1.5s: Gap closing Risk: MEDIUM
+> (c) t=1.9s: Occlusion Imminent Risk: HIGH
+> 0.0 0.5 1.0 1.5 2.0 2.5
+> Time (s)
+> LOW MEDIUM HIGH
+> Semantic Risk Level
+> (d) Temporal Risk Profile & Control Action
+> Semantic Risk Score Handover Command
+> MAINTAIN HANDOVER
+> Control Action
+> Handover Trigger
+
+Fig. 4: (a)-(c) The Semantic Planner monitors the trajectory of dynamic vehicles, elevating the semantic blockage risk score as the gap closes. (d) At t = 1 .9s, the agent predicts imminent occlusion and generates a proactive handover directive 100ms before physical link degradation occurs at t = 2 .0s. 
+
+C. Case Study C: Temporal Reasoning for Predictive Han-dover 1) Challenge: Reactive Beam Management Limitations: 
+
+Standard 5G beam management operates reactively with beam search or handover procedures triggering only after Reference Signal Received Power (RSRP) degradation exceeds prede-fined thresholds (typically 3 dB). In dense urban environments with dynamic blockers (e.g., buses, delivery vehicles, construc-tion equipment), this reaction latency often exceeds channel coherence time, resulting in connection interruptions and la-tency spikes. Recent work has demonstrated that vision-aided approaches can substantially reduce such service interruptions through predictive handover [4]. However, these methods rely on task-specific supervised models trained on paired camera-channel data. A key question for the eBS paradigm is whether a general-purpose VLA pipeline, without task-specific training, possesses temporal reasoning capability, that is, the capacity to reason about dynamic scenes, predict future channel states from visual trajectory analysis, and generate pre-emptive control actions. 
+
+2) Experimental Setup: We utilise the ViWi dataset, specifically the co-located camera scenario featuring contin-uous image sequences of vehicles moving through dynamic street environments. The scenario comprises a serving base station on the left side of a two-lane road, with a neighbouring base station covering the opposite direction. A large bus travels in the near lane whilst the user vehicle occupies the far lane. As the user vehicle approaches the bus from behind, the bus progressively occludes all feasible beam paths from the serving base station, necessitating handover to the neighbouring base station which maintains unobstructed line-of-sight propagation. Since the ViWi dataset provides discrete spatial snapshots without intrinsic timestamps, we define a constant user veloc-ity of 10 m/s (36 km/h), yielding an effective sampling rate of 10 Hz. To evaluate whether the VLA pipeline can identify the approaching blockage event and generate the correct handover action before physical degradation occurs, we instructed the agent to calculate a semantic risk score (Low, Medium, High) based on trajectory analysis relative to the bus position, as illustrated in Fig. 4. The control policy was defined as:  
+
+> •
+
+Risk < High : Maintain current beam tracking via Tactical Controller.  
+
+> •
+
+Risk = High : Issue proactive handover directive to Tac-tical Controller. 
+
+3) Results: Temporal analysis reveals the VLA pipeline’s predictive reasoning capability, depicted in the risk transitions of Fig. 4(d). At t = 0 to t = 1 .5s, the agent detected both the vehicle and the bus but classified risk as “Low” due to sufficient spatial separation. As the vehicle approached the bus (t = 1 .5 to t = 1 .9s), the agent elevated risk to “Medium”. The reasoning trace noted: “Vehicle trajectory converging with large blocker. Gap closing at approximately 2 metres per second. Continued monitoring required.” At t = 1 .9s the agent identifies imminent occlusion. Its trace reads “Bus dimensions block all beam paths from serving base station. Blockage inevitable within 200 milliseconds.” 
+
+The risk score reaches High, and the Planner emits a proactive handover directive for the Tactical Controller. Ground-truth channel measurements confirm line-of-sight loss at t = 2 .0s with RSRP degradation of 12 dB. The VLA pipeline correctly identifies the blockage event and generates the appropriate handover action 100 milliseconds before phys-ical degradation occurs, whereas a reactive baseline system (monitoring RSRP thresholds) would detect the problem only at t = 2 .0s. This demonstrates that the eBS possesses the temporal reasoning capability required for proactive beam management as it can track dynamic objects, estimate closing trajectories, and infer causal consequences for link quality, achieving physical scene understanding through zero-shot rea-soning rather than task-specific supervision. Within the eBS, SUBMITTED FOR REVIEW 8
+
+this predictive intelligence would be delivered as a temporally-tagged intent vector from the Semantic Planner. IV. D ISCUSSION AND FUTURE CHALLENGES 
+
+A. Inference Latency and Model Evolution 
+
+The eBS implements a VLA pipeline by prompting a general-purpose VLM to perceive its environment, reason about propagation physics, and generate structured control actions. This prompting-based approach offers a critical de-ployment advantage as it requires no paired vision-action training data, instead leveraging pre-trained world knowledge for zero-shot action generation. However, current frontier VLMs (e.g., GPT-4o, Gemini Pro) require 1–2 seconds for complex visual reasoning via cloud APIs, and action quality depends on prompt design rather than learned wireless-specific representations. Whilst the eBS architecture is designed to mask this latency for strategic planning, reducing absolute inference time would enable finer-grained temporal predictions and broader applicability to latency-critical scenarios such as the predictive handover demonstrated in Case Study C. Two complementary directions merit investigation. First, distilling frontier VLM knowledge into compact edge-deployable models could achieve 70–80% reasoning accuracy at 100–200 millisecond latencies, bringing inference within the Semantic Planner’s 0.5–2 Hz update budget on local hardware. Second, training a dedicated wireless VLA model end-to-end, fine-tuning on datasets pairing base station camera imagery with optimal beam configurations, would replace prompt-dependent reasoning with learned wireless-specific represen-tations, potentially improving both accuracy and speed. Beyond VLMs, emerging world models that learn in-ternal dynamics representations offer a natural fit for the eBS paradigm. Whilst VLMs provide semantic understanding of the current scene, world models excel at physics-aware simulation and future state prediction [14], and could enhance the Semantic Planner’s temporal reasoning by simulating prop-agation consequences over longer horizons than single-frame inference allows. The two-tier eBS architecture is agnostic to the specific foundation model serving as its cognitive engine, and can readily incorporate world models as they mature. 
+
+B. Edge Hardware Availability 
+
+The case studies in this paper invoke frontier VLMs through cloud APIs, introducing network dependency and vari-able latency. However, recent advances in edge AI hardware are rapidly closing the gap between cloud and local inference. The NVIDIA Jetson AGX Orin already supports VLMs in the 7–20 billion parameter range at power budgets compatible with base station enclosures. Its successor, Jetson AGX Thor, delivers 7.5 × greater AI compute than Orin within a 40–130 W envelope, and can run VLMs and VLA models with a time-to-first-token on the order of a few hundred milliseconds, comfortably within the Semantic Planner’s 0.5–2 Hz update budget without cloud connectivity. For development and pro-totyping, the NVIDIA DGX Spark brings 128 GB of unified memory and 1 petaFLOP of AI performance to a desktop form factor, enabling researchers to iterate on eBS prompt design and model selection locally before edge deployment. This hardware trajectory suggests that fully self-contained eBS operation, where the entire VLA pipeline executes on co-located edge accelerators, is an engineering milestone within near-term reach rather than a long goal. 
+
+C. Real-World Robustness and the Sim-to-Real Gap 
+
+The case studies in Section III validate the eBS us-ing ray-traced digital twins and controlled vision-wireless datasets. However, operational BS imagery introduces addi-tional challenges including lens flare, low-light conditions, weather-induced occlusions, and visual clutter. Datasets such as DeepSense 6G [15], which provide synchronised camera and mmWave measurements from real urban infrastructure, offer a natural testbed for evaluating this transfer. Encourag-ingly, the semantic abstractions employed by the eBS (e.g., material categories, lane-level spatial regions, trajectory-based risk scores) operate at a granularity inherently more robust to pixel-level noise than supervised feature correlations, suggest-ing that the “reality gap” may prove less severe for VLM-based reasoning. Systematic validation under extreme weather and nighttime conditions remains an important direction for future work. 
+
+D. Energy Efficiency and Sustainability 
+
+A single frontier VLM inference consumes approximately 10–15 watt-hours, compared to 0.01 watt-hours for a conven-tional beam prediction convolutional neural network, raising scalability concerns across thousands of base stations. How-ever, the Semantic Planner’s low update rate (0.5–2 Hz versus millisecond-rate conventional processing) substantially limits total inference volume, distilled edge models offer 10–100 ×
+
+efficiency gains, and the 92% beam search reduction demon-strated in Case Study B directly reduces RF pilot transmission energy at the Tactical Controller. A comprehensive lifecycle analysis should quantify whether the Planner’s computational overhead is offset by these downstream savings. 
+
+E. Privacy, Explainability, and Sensor Fusion 
+
+Deploying cameras on telecommunications infrastructure raises privacy concerns. The eBS mitigates this through seman-tic abstraction, ensuring that only high-level scene descriptors (e.g., object categories, spatial layouts, material types) propa-gate beyond the edge, whilst raw imagery remains local. Future work should investigate privacy-preserving modalities (e.g., LiDAR, radar, thermal) that provide geometric information without identifying individuals. A complementary advantage of the VLM-based approach is interpretability. Unlike black-box neural networks, the Se-mantic Planner produces natural language explanations of its beam decisions, enabling operators to validate reasoning, di-agnose anomalies, and progressively build trust in autonomous operation. Finally, the current implementation reasons over camera imagery alone, yet modern base station infrastructure increas-ingly carries LiDAR, radar and GPS. These modalities com-plement the camera rather than duplicate it. LiDAR and radar SUBMITTED FOR REVIEW 9
+
+supply geometry that survives darkness and rain, and GPS anchors absolute position, whilst only the camera carries the material and semantic cues on which the eBS depends. Fusing all four through structured prompting, so that the Semantic Planner reasons over a heterogeneous scene description rather than an image alone, is the natural next step for the eBS. V. C ONCLUSION 
+
+This work introduces the eBS, a paradigm that imple-ments a VLA pipeline for autonomous network control, where a frontier VLM perceives the physical environment, reasons about propagation physics, and generates structured control ac-tions. A two-tier asynchronous architecture decouples strategic semantic reasoning from tactical execution, reconciling foun-dation model capabilities with real-time wireless requirements. By equipping base stations with the full VLA loop, com-prising situated perception, causal reasoning, and autonomous action generation with natural language explainability, the eBS paradigm represents a shift from reactive signal processors and rule-following network automation to embodied intelligence, enabling wireless infrastructure that observes, understands, and autonomously optimises its interaction with the physical world. REFERENCES [1] P. V. Klaine, M. A. Imran, O. Onireti, and R. D. Souza, “A survey of machine learning techniques applied to self-organizing cellular net-works,” IEEE Communications Surveys & Tutorials , vol. 19, no. 4, pp. 2392–2431, 2017. [2] B. Zitkovich, T. Yu, S. Xu, P. Xu, T. Xiao, F. Xia, J. Wu, P. Wohlhart, S. Welker, A. Wahid et al. , “Rt-2: Vision-language-action models transfer web knowledge to robotic control,” in Conference on Robot Learning . PMLR, 2023, pp. 2165–2183. [3] J. Liang, W. Huang, F. Xia, P. Xu, K. Hausman, B. Ichter, P. Florence, and A. Zeng, “Code as policies: Language model programs for embodied control,” in 2023 IEEE International Conference on Robotics and Automation (ICRA) , 2023, pp. 9493–9500. [4] G. Charan, M. Alrabeiah, and A. Alkhateeb, “Vision-aided 6G wireless communications: Blockage prediction and proactive handoff,” IEEE Transactions on Vehicular Technology , vol. 70, no. 10, pp. 10 193– 10 208, 2021. [5] J. Wang, B. Tang, J. Xiao, Q. Cui, X. Li, and T. Q. Quek, “When vision-language model (VLM) meets beam prediction: A multimodal con-trastive learning framework,” arXiv preprint arXiv:2508.00456 , 2025. [6] Y. Zhao, L. Yu, L. Shi, J. Zhang, and G. Liu, “Multi-modal large models based beam prediction: An example empowered by DeepSeek,” arXiv preprint arXiv:2506.05921 , 2025. [7] C. Zheng, J. He, G. Cai, Z. Yu, and C. G. Kang, “BeamLLM: Vision-empowered mmWave beam prediction with large language models,” in 
+
+2025 IEEE 102nd Vehicular Technology Conference (VTC2025-Fall) .IEEE, 2025, pp. 1–6. [8] J. Tong, W. Guo, J. Shao, Q. Wu, Z. Li, Z. Lin, and J. Zhang, “Wirelessagent: Large language model agents for intelligent wireless networks,” arXiv preprint arXiv:2505.01074 , 2025. [9] S. Xu, C. K. Thomas, O. Hashash, N. Muralidhar, W. Saad, and N. Ramakrishnan, “Large multi-modal models (LMMs) as universal foundation models for ai-native wireless systems,” IEEE Network , 2024. [10] L. Bariah and M. Debbah, “Ai embodiment through 6G: Shaping the future of agi,” IEEE Wireless Communications , vol. 31, no. 5, pp. 174– 181, 2024. [11] Z. Li, Z. Gao, X. Liu, Z. Wang, X. Zhou, L. Liu, Y. Wu, W. Feng, and Y. Huang, “Large model enabled embodied intelligence for 6G integrated perception, communication, and computation network,” arXiv preprint arXiv:2512.15109 , 2025. [12] V. Va, J. Choi, and R. W. Heath, “The impact of beamwidth on temporal channel variation in vehicular channels and its implications,” IEEE Transactions on Vehicular Technology , vol. 66, no. 6, pp. 5014–5029, 2017. [13] M. Alrabeiah, A. Hredzak, Z. Liu, and A. Alkhateeb, “ViWi: A deep learning dataset framework for vision-aided wireless communications,” in 2020 IEEE 91st Vehicular Technology Conference (VTC2020-Spring) .IEEE, 2020, pp. 1–5. [14] J. Ding, Y. Zhang, Y. Shang, Y. Zhang, Z. Zong, J. Feng, Y. Yuan, H. Su, N. Li, N. Sukiennik et al. , “Understanding world or predicting future? a comprehensive survey of world models,” ACM Computing Surveys ,vol. 58, no. 3, pp. 1–38, 2025. [15] A. Alkhateeb, G. Charan, T. Osman, A. Hredzak, J. Morais, U. Demirhan, and N. Srinivas, “DeepSense 6G: A large-scale real-world multi-modal sensing and communication dataset,” IEEE Communica-tions Magazine , vol. 61, no. 9, pp. 122–128, 2023.

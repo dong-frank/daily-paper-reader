@@ -1,0 +1,198 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-001.webp",
+      "caption": "",
+      "page": 4,
+      "index": 1,
+      "width": 512,
+      "height": 512
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-002.webp",
+      "caption": "",
+      "page": 4,
+      "index": 2,
+      "width": 369,
+      "height": 369
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-003.webp",
+      "caption": "",
+      "page": 4,
+      "index": 3,
+      "width": 369,
+      "height": 369
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-004.webp",
+      "caption": "",
+      "page": 4,
+      "index": 4,
+      "width": 369,
+      "height": 369
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-005.webp",
+      "caption": "",
+      "page": 4,
+      "index": 5,
+      "width": 369,
+      "height": 369
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-006.webp",
+      "caption": "",
+      "page": 4,
+      "index": 6,
+      "width": 369,
+      "height": 369
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-007.webp",
+      "caption": "",
+      "page": 6,
+      "index": 7,
+      "width": 405,
+      "height": 406
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-008.webp",
+      "caption": "",
+      "page": 6,
+      "index": 8,
+      "width": 405,
+      "height": 406
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-009.webp",
+      "caption": "",
+      "page": 6,
+      "index": 9,
+      "width": 405,
+      "height": 406
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-010.webp",
+      "caption": "",
+      "page": 6,
+      "index": 10,
+      "width": 406,
+      "height": 406
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-011.webp",
+      "caption": "",
+      "page": 6,
+      "index": 11,
+      "width": 406,
+      "height": 406
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-012.webp",
+      "caption": "",
+      "page": 6,
+      "index": 12,
+      "width": 406,
+      "height": 406
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-013.webp",
+      "caption": "",
+      "page": 7,
+      "index": 13,
+      "width": 1350,
+      "height": 548
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-014.webp",
+      "caption": "",
+      "page": 7,
+      "index": 14,
+      "width": 1351,
+      "height": 548
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-015.webp",
+      "caption": "",
+      "page": 7,
+      "index": 15,
+      "width": 1350,
+      "height": 548
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-016.webp",
+      "caption": "",
+      "page": 7,
+      "index": 16,
+      "width": 1350,
+      "height": 548
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-017.webp",
+      "caption": "",
+      "page": 7,
+      "index": 17,
+      "width": 1350,
+      "height": 548
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-018.webp",
+      "caption": "",
+      "page": 12,
+      "index": 18,
+      "width": 2262,
+      "height": 914
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-019.webp",
+      "caption": "",
+      "page": 18,
+      "index": 19,
+      "width": 1441,
+      "height": 881
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-020.webp",
+      "caption": "",
+      "page": 18,
+      "index": 20,
+      "width": 1441,
+      "height": 881
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-021.webp",
+      "caption": "",
+      "page": 18,
+      "index": 21,
+      "width": 1441,
+      "height": 881
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-022.webp",
+      "caption": "",
+      "page": 18,
+      "index": 22,
+      "width": 1441,
+      "height": 1012
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-023.webp",
+      "caption": "",
+      "page": 18,
+      "index": 23,
+      "width": 1441,
+      "height": 1012
+    },
+    {
+      "url": "assets/figures/openreview/openreview-icml-2025-utt5otyiwm/fig-024.webp",
+      "caption": "",
+      "page": 18,
+      "index": 24,
+      "width": 1441,
+      "height": 1012
+    }
+  ]
+}

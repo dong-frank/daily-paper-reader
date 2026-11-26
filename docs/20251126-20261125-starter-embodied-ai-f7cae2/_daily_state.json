@@ -1,0 +1,809 @@
+{
+  "date": "20251126-20261125-starter-embodied-ai-f7cae2",
+  "date_label": "embodied-ai · 大礼包 (2025-11-26 ~ 2026-11-25)",
+  "generated_at": "2026-11-26T06:24:53.887088+00:00",
+  "recommend_exists": true,
+  "run_count": 1,
+  "papers": [
+    {
+      "paper_id": "2604.01060v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2604.01060v1-data-model-co-driven-continuous-channel-map-construction-a-perceptive-foundation-for-embodied-intelligent-agents-in-6g-networks",
+      "title": "Data-Model Co-Driven Continuous Channel Map Construction: A Perceptive Foundation for Embodied Intelligent Agents in 6G Networks",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 10.0,
+      "evidence": "为6G具身智能体构建无线信道世界模型以支持感知与决策",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.13840v4",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.13840v4-multi-agent-embodied-autonomous-driving-maead-from-v2x-information-exchange-to-shared-world-models",
+      "title": "Multi-Agent Embodied Autonomous Driving (MAEAD): From V2X Information Exchange to Shared World Models",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 10.0,
+      "evidence": "综述V2X通信如何支持共享预测世界模型、协同感知与合作驾驶",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.30568v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.30568v1-towards-world-model-empowered-integrated-sensing-communication-and-decision-for-complex-unmanned-systems",
+      "title": "Towards World Model-Empowered Integrated Sensing, Communication, and Decision for Complex Unmanned Systems",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 10.0,
+      "evidence": "以统一世界模型协同无人系统感知、无线通信与决策",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.04851v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.04851v1-coupled-control-and-wireless-world-models-for-resilient-remote-robotic-control",
+      "title": "Coupled Control and Wireless World Models for Resilient Remote Robotic Control",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 10.0,
+      "evidence": "联合建模机器人动力学与无线信道，直接支持通信约束下的远程机器人控制",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2603.08865v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2603.08865v1-why-channel-centric-models-are-not-enough-to-predict-end-to-end-performance-in-private-5g-a-measurement-campaign-and-case-study",
+      "title": "Why Channel-Centric Models are not Enough to Predict End-to-End Performance in Private 5G: A Measurement Campaign and Case Study",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "面向通信感知机器人规划测量并预测端到端5G性能",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2604.13558v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2604.13558v1-agentcomm-semantic-communication-for-embodied-agents",
+      "title": "AgentComm: Semantic Communication for Embodied Agents",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "面向带宽受限无线链路上的具身智能体任务信息交换，提出语义通信。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2604.26182v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2604.26182v2-lifting-embodied-world-models-for-planning-and-control",
+      "title": "Lifting Embodied World Models for Planning and Control",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "以高层动作控制世界模型预测未来并支持具身规划",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2605.00080v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2605.00080v1-world-model-for-robot-learning-a-comprehensive-survey",
+      "title": "World Model for Robot Learning: A Comprehensive Survey",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "综述机器人学习中的预测式世界模型及其规划、策略学习和仿真用途",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2605.12090v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2605.12090v1-world-action-models-the-next-frontier-in-embodied-ai",
+      "title": "World Action Models: The Next Frontier in Embodied AI",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "提出融合环境状态预测与具身动作生成的世界动作模型范式",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2605.23263v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2605.23263v1-6g-communication-networks-enabling-embodied-agents-architecture-and-prototype",
+      "title": "6G Communication Networks Enabling Embodied Agents: Architecture and Prototype",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "研究面向具身智能体现实通信需求的6G系统与原型",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.05979v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.05979v1-world-language-action-model-for-unified-world-modeling-language-reasoning-and-action-synthesis",
+      "title": "World-Language-Action Model for Unified World Modeling, Language Reasoning, and Action Synthesis",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "联合预测下一状态、子任务、子目标图像和机器人动作以支持长程任务",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.09457v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.09457v2--eva-envision-verify-and-act-with-latent-interactive-world-models",
+      "title": "$ω$-EVA: Envision, Verify, and Act with Latent Interactive World Models",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "通过动作条件潜在动力学预测并核验具身策略候选动作的后果",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.11618v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.11618v1-vision-language-action-models-meet-world-models-embodied-agentic-ai-for-low-altitude-wireless-networks",
+      "title": "Vision-Language-Action Models Meet World Models: Embodied Agentic AI for Low-Altitude Wireless Networks",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "在低空无线网络中结合无人机具身感知控制与世界模型",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.20592v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.20592v1-empowering-embodied-ai-in-6g-networks-architecture-enablers-and-open-challenges",
+      "title": "Empowering Embodied AI in 6G Networks: Architecture, Enablers, and Open Challenges",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "研究围绕具身智能体感知、通信与行动闭环设计6G无线架构。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2608.06227v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2608.06227v1-from-passive-mirrors-to-active-agents-holonic-digital-twins-for-physical-ai-over-networks",
+      "title": "From Passive Mirrors to Active Agents: Holonic Digital Twins for Physical AI over Networks",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "将物理智能体的可靠世界模型与无线感知通信网络协同联系起来",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2608.09620v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2608.09620v1-a-semantic-communication-approach-to-fiducial-marker-processing-in-5g-enabled-edge-slam",
+      "title": "A Semantic Communication Approach to Fiducial Marker Processing in 5G-Enabled Edge SLAM",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "5G边缘SLAM通过无线链路传输任务语义特征以支持机器人感知",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2608.19182v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2608.19182v1-adept-accelerating-dexterity-via-pre-training-and-post-training-using-reinforcement-learning",
+      "title": "ADEPT: Accelerating Dexterity via Pre-Training and Post-Training using Reinforcement Learning",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "预训练灵巧操作行为作为可复用先验，支持机器人学习下游任务。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2608.22294v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2608.22294v1-beyond-instance-slots-semantically-rich-world-models-for-physical-interaction-planning",
+      "title": "Beyond Instance Slots: Semantically Rich World Models for Physical Interaction Planning",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "构建任务条件化世界模型，判断候选动作能否产生合适的物理结果",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2608.24101v3",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2608.24101v3-tract-bridging-robot-control-and-visual-prediction-with-visual-tracks",
+      "title": "TrAct: Bridging Robot Control and Visual Prediction with Visual Tracks",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "利用视觉轨迹连接机器人控制与未来视觉预测以支持决策",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.02531v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.02531v1-spatially-aware-world-action-model-via-geometric-latent-diffusion",
+      "title": "Spatially Aware World Action Model via Geometric Latent Diffusion",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "联合预测未来观察与动作，并引入深度实现三维机器人世界建模",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.09591v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.09591v1-modality-decoupled-federated-learning-for-privacy-preserving-embodied-intelligence-in-6g",
+      "title": "Modality-Decoupled Federated Learning for Privacy-Preserving Embodied Intelligence in 6G",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "面向六代无线网络中的具身机器人，研究隐私保护与通信高效的联邦学习",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.23184v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.23184v2-causalwm-causal-chain-of-thought-reasoning-for-embodied-world-model",
+      "title": "CausalWM: Causal Chain-of-Thought Reasoning for Embodied World Model",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "通过具身世界模型依据视觉观测和控制信号预测未来物理动态。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.30629v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.30629v1-freshlatent-channel-aware-latent-adaptation-for-resource-constrained-embodied-vlm-perception",
+      "title": "FRESHLATENT: Channel-Aware Latent Adaptation for Resource-Constrained Embodied VLM Perception",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "面向无线链路及机载资源限制改进无人机感知特征传输",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.33299v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.33299v2-aquawam-a-dynamics-aware-world-action-model-for-underwater-embodied-agents",
+      "title": "AquaWAM: A Dynamics-aware World Action Model for Underwater Embodied Agents",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "构建能预测动作后果并刻画水下机器人被动动力学的世界动作模型",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.35936v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.35936v1-embodied-semantic-communication-for-collective-autonomous-agents-a-tutorial-on-representation-wireless-delivery-and-closed-loop-coordination",
+      "title": "Embodied Semantic Communication for Collective Autonomous Agents: A Tutorial on Representation, Wireless Delivery, and Closed-Loop Coordination",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "面向具身多智能体的无线语义传输与闭环协同",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.36413v3",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.36413v3-one-from-infinity-actualizing-futures-from-pretrained-world-models-into-robot-actions",
+      "title": "One from Infinity: Actualizing Futures from Pretrained World Models into Robot Actions",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "从预训练世界模型中选择任务未来，并将其转化为可执行机器人动作",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.38163v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.38163v1-rethinking-representations-for-world-action-modeling",
+      "title": "Rethinking Representations for World-Action Modeling",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "联合学习机器人策略与未来观测预测，并以动作塑造世界状态表示。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2610.02788v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2610.02788v1-skill2real-agentic-skill-learning-for-zero-shot-sim-to-real-robot-manipulation",
+      "title": "Skill2Real: Agentic Skill Learning for Zero-Shot Sim-to-Real Robot Manipulation",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "在仿真中学习可复用操作技能，并无需任务微调迁移至真实机器人。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2610.06349v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2610.06349v2-kineworld-action-induced-transport-fields-for-embodied-world-modeling",
+      "title": "KineWorld: Action-Induced Transport Fields for Embodied World Modeling",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "预测机器人动作的视觉后果，并以运动学引导模型关注交互相关变化",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2610.26297v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2610.26297v1-mobile-embodied-agent-network-mean-integrated-framework-enabling-technologies-and-task-driven-deployment",
+      "title": "Mobile Embodied Agent Network (MEAN): Integrated Framework, Enabling Technologies, and Task-Driven Deployment",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "提出任务导向移动网络范式，联合具身智能体的感知、通信、决策与行动。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2611.00770v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2611.00770v1-embodied-ai-for-radio-mapping-from-solo-to-swarm",
+      "title": "Embodied AI for Radio Mapping: From Solo to Swarm",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "利用协作具身智能体绘制无线环境并协调无线电测量",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2611.15048v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2611.15048v1-does-your-world-model-know-actions-have-consequences",
+      "title": "Does Your World Model Know Actions Have Consequences?",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "评估具身世界模型能否预测反事实动作的后果",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2611.19131v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2611.19131v1-wireless-edge-assisted-adaptive-latent-reasoning-for-vision-language-action-models-in-physical-ai",
+      "title": "Wireless Edge-Assisted Adaptive Latent Reasoning for Vision-Language-Action Models in Physical AI",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "研究无线边缘辅助的机器人视觉语言动作模型推理与通信",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "anthology-2025.acl-long.1044",
+      "route": "conference/acl-2025/anthology-2025acl-long1044-world-modeling-makes-a-better-planner-dual-preference-optimization-for-embodied-task-planning",
+      "title": "World Modeling Makes a Better Planner: Dual Preference Optimization for Embodied Task Planning",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "联合学习环境状态预测与动作选择，以改进具身任务规划",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "cvpr-2025-bar-navigation-world-models-cvpr-2025-paper",
+      "route": "conference/cvpr-2025/cvpr-2025-bar-navigation-world-models-cvpr-2025-paper-navigation-world-models",
+      "title": "Navigation World Models",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "依据导航动作预测未来观测，并通过模拟未来规划轨迹",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "cvpr-2025-lin-bip3d-bridging-2d-images-and-3d-perception-for-embodied-intelligence-cvpr-2025-paper",
+      "route": "conference/cvpr-2025/cvpr-2025-lin-bip3d-bridging-2d-images-and-3d-perception-for-embodied-intelligence-cvpr-2025-paper-bip3d-bridging-2d-images-and-3d-perception-for-embodied-intelligence",
+      "title": "BIP3D: Bridging 2D Images and 3D Perception for Embodied Intelligence",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "通过图像中心三维感知帮助具身智能体理解周围环境",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "ijcai-2026-195",
+      "route": "conference/ijcai-2026/ijcai-2026-195-world4v2x-a-consistency-driven-world-model-for-robust-v2x-cooperative-perception",
+      "title": "World4V2X: A Consistency-driven World Model for Robust V2X Cooperative Perception",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "结合世界模型与V2X通信，提升遮挡及观测退化条件下的协同感知",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "openreview-iclr-2025-yxryykb1im",
+      "route": "conference/iclr-2025/openreview-iclr-2025-yxryykb1im-combo-compositional-world-models-for-embodied-multi-agent-cooperation",
+      "title": "COMBO: Compositional World Models for Embodied Multi-Agent Cooperation",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "从局部第一人称观测学习组合式世界模型，模拟多智能体行动结果以支持规划。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "openreview-icml-2025-utt5otyiwm",
+      "route": "conference/icml-2025/openreview-icml-2025-utt5otyiwm-founder-grounding-foundation-models-in-world-models-for-open-ended-embodied-decision-making",
+      "title": "FOUNDER: Grounding Foundation Models in World Models for Open-Ended Embodied Decision Making",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "将基础模型表征映射到世界模型状态空间以支持具身决策",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "openreview-neurips-2025-xttbzc7o2t",
+      "route": "conference/neurips-2025/openreview-neurips-2025-xttbzc7o2t-learning-3d-persistent-embodied-world-models",
+      "title": "Learning 3D Persistent Embodied World Models",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "构建持久具身世界模型，模拟动作效果并支持连贯的长时程规划",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.12783v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.12783v1-a-tutorial-on-world-models-and-physical-ai",
+      "title": "A Tutorial on World Models and Physical AI",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "介绍预测环境动力学并支持展开式规划的学习型世界模型。",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2606.13458v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2606.13458v2-from-traditional-automation-to-embodied-wireless-intelligence-vision-language-action-empowered-physics-aware-communication-networks",
+      "title": "From Traditional Automation to Embodied Wireless Intelligence: Vision-Language-Action Empowered Physics-Aware Communication Networks",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "视觉语言动作流程赋予无线基站环境感知、物理推理与行动能力",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2608.17774v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2608.17774v1-edge-native-embodied-intelligence-for-action-aware-wireless-edge-networks",
+      "title": "Edge-Native Embodied Intelligence for Action-Aware Wireless Edge Networks",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "关注动态无线链路的时延与可靠性对具身智能部署的影响",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.03927v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.03927v1-toward-unified-robot-learning-bridging-representation-vision-language-action-and-world-models",
+      "title": "Toward Unified Robot Learning: Bridging Representation, Vision-Language-Action, and World Models",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "综述整合机器人表征、视觉语言动作模型与世界模型以支持规划",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2609.16697v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2609.16697v1-world-models-for-embodied-intelligence-from-plausible-to-controllable-to-actionable",
+      "title": "World Models for Embodied Intelligence: From Plausible to Controllable to Actionable",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "阐释世界模型如何预测行动后果并连接感知与决策",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2610.25959v2",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2610.25959v2-embodiedworld-200k-toward-embodied-world-agents-via-embodied-planning-dataset-and-interactive-world-models",
+      "title": "EmbodiedWorld-200K: Toward Embodied World Agents via Embodied-Planning Dataset and Interactive World Models",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "构建交互式世界模型与具身规划数据，支持多样三维世界中的导航",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2611.10316v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2611.10316v1-the-world-model-planning-accelerator-wmpa-hardware-algorithm-co-design-for-embedded-ai-in-robotics",
+      "title": "The World Model Planning Accelerator (WMPA): Hardware-Algorithm Co-Design for Embedded AI in Robotics",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "分析机器人世界模型预测候选动作结果所需的机载计算",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2611.12732v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2611.12732v1-sigma-lewm-learning-world-models-via-s-information-for-robot-control",
+      "title": "$\\Sigma$-LeWM: Learning World Models via S-Information for Robot Control",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "通过多种潜在动力学预测目标学习机器人控制世界模型",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "2611.28553v1",
+      "route": "20251126-20261125-starter-embodied-ai-f7cae2/2611.28553v1-worldweave-rethinking-embodied-navigation-through-cross-task-world-modeling",
+      "title": "WorldWeave: Rethinking Embodied Navigation through Cross-Task World Modeling",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "在具身导航与视觉跟踪任务间学习共享的预测世界动态",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    },
+    {
+      "paper_id": "openreview-iclr-2025-3rslw9ysgk",
+      "route": "conference/iclr-2025/openreview-iclr-2025-3rslw9ysgk-dream-to-manipulate-compositional-world-models-empowering-robot-imitation-learning-with-imagination",
+      "title": "Dream to Manipulate: Compositional World Models Empowering Robot Imitation Learning with Imagination",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "embodied-ai"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "构建真实机器人环境的学习型数字孪生，以预测行动后果并支持模仿学习",
+      "first_seen_at": "2026-11-26T06:24:53.887088+00:00",
+      "updated_at": "2026-11-26T06:24:53.887088+00:00"
+    }
+  ]
+}

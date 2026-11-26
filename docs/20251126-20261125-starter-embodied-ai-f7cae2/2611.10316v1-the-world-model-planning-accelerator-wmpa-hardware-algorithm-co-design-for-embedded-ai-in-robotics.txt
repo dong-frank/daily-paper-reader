@@ -1,0 +1,326 @@
+Title: The World Model Planning Accelerator (WMPA): Hardware-Algorithm Co-Design for Embedded AI in Robotics
+
+URL Source: https://arxiv.org/pdf/2611.10316v1
+
+Published Time: Tue, 10 Nov 2026 01:37:04 GMT
+
+Number of Pages: 7
+
+Markdown Content:
+# The World Model Planning Accelerator (WMPA): Hardware-Algorithm Co-Design for Embedded AI in Robotics 
+
+Prerana Ramkumar 
+
+College of Engineering, Department of Computer Engineering, American University of Sharjah 
+
+Sharjah, United Arab Emirates g00100339@aus.edu 
+
+Suhas Suresh Bharadwaj 
+
+Department of Electrical and Electronics Engineering, BITS Pilani – Dubai Campus 
+
+Dubai, United Arab Emirates f20230029@dubai.bits-pilani.ac.in 
+
+Fazal Hameed 
+
+College of Engineering, Department of Computer Engineering, American University of Sharjah 
+
+Sharjah, United Arab Emirates fhameed@aus.edu 
+
+Abstract —Embedded AI is moving from perception to pre-diction. Robots now use world models—learned simulators that predict the outcome of candidate actions in a compressed latent space before any is executed. Every predicted step must be computed on board within a tight power and thermal budget, yet the energy these steps fundamentally require, and how far real hardware sits from it, have not been characterized. We derive lower bounds on the arithmetic operations and the CMOS dynamic energy of a latent state transition from information theory and Boolean circuit complexity. Profiling a DreamerV3-style Recurrent State Space Model (RSSM) shows that every rollout operation is memory-bandwidth bound and that a GPU consumes at least 5.9 × 10 10 times the CMOS energy floor. Transient 3D thermal simulations show that this inefficiency is also a thermal one, since sustained back-to-back planning heats a millimeter-scale silicon tile to 556 K even behind an ideal copper heat spreader. Guided by this chain from bound to bottleneck, we propose the World Model Planning Accelerator (WMPA), a chip architecture for embedded world model planning that combines near-memory computation, real-time entropy estima-tion, variable-precision rollout units, and copy-on-write latent scratchpads. With a design target of 40 × lower power, the same tile stays near ambient at 306 K in simulation, pointing toward practical planning on thermally constrained robots. 
+
+Index Terms —World Models, Embedded AI, Robotics, Hard-ware Accelerator, Memory-Bound, Energy Efficiency 
+
+I. I NTRODUCTION 
+
+Embedded AI in robotics increasingly relies on world models to rehearse actions internally before committing to them, which is valuable when real-world trials are slow, costly, or unsafe. A world model is a parameterized function 
+
+f : Z × A → Z that takes a latent state zt ∈ Z and an action 
+
+at ∈ A and returns a predicted successor zt+1 ∈ Z . Planners such as Model Predictive Control (MPC) [1] and Monte Carlo Tree Search (MCTS) [2] apply this step H times across B
+
+parallel trajectories and score the imagined futures to choose a physical action. Work on world models has been largely algorithmic, with DreamerV3 [3] showing that Recurrent State Space Mod-els (RSSMs) work across domains without hyperparameter tuning. Hardware work has targeted static inference, from the Tensor Processing Unit (TPU) [4], whose systolic arrays amortize memory accesses over static matrix multiplications, to Processing-in-Memory (PIM) [5], which relieves off-chip bandwidth. Yet neither effort has characterized the hardware limits of latent rollout planning. Unlike the feed-forward inference of a Convolutional Neural Network (CNN) or a static Transformer, a rollout is a deep sequential chain in which every step waits on the one before it, so wide systolic arrays sit idle and memory bandwidth becomes the constraint. This matters most for the embedded processors of edge robots [6], where thermal envelopes and power budgets are strict, and it raises two questions. What is the least energy a rollout can dissipate, and how far above it does deployed hardware sit? This paper makes the following contributions:  
+
+> •
+
+(1) Theoretical Hardware Bounds. Under the Marko-vian and structural assumptions stated in Section II, we use Boolean circuit complexity to lower bound the arithmetic operations per step by the information the step must carry, and convert that count into an energy floor through the dynamic switching energy of CMOS gates. Both bounds grow linearly in H and B. 
+
+> •
+
+(2) Empirical Architectural Profiling. We profile a DreamerV3-style RSSM with a roofline model and a sustained-load pynvml protocol. Every core rollout op-eration is memory-bandwidth-bound, and the measured energy sits about eleven orders of magnitude above the CMOS floor.  
+
+> •
+
+(3) Transient Thermal Constraints. Under sustained back-to-back planning and an assumed 9% hotspot power share, GPU-class power density drives a mm-scale silicon tile to an unsustainable 556 .07 K even with an idealized copper heat spreader.  
+
+> •
+
+(4) Accelerator Co-Design. We propose the World Model Planning Accelerator (WMPA), a chip architecture whose entropy-driven precision scaling and near-memory compute aim at a 40 × power reduction that would hold the same tile at 306 .52 K. arXiv:2611.10316v1 [cs.AR] 6 Nov 2026 Near-memory computing [5] and reduced-precision arith-metic [7] are individually well established, yet all target static CNN and Transformer inference, whereas a rollout’s computation follows the mutual information that survives each latent transition. Contributions (1) to (3) therefore form one chain from a mutual-information bound to the measured energy gap and its thermal limit, and the accelerator (4) is designed around the bottleneck this chain exposes. The bounds of contribution (1) are not design targets but the lowest point any implementation could reach. The profiling and roofline code is publicly available at https://github.com/Prk10/world-models-theoretical-min. II. T HEORETICAL BACKGROUND 
+
+A. Entropy Growth Under Open-Loop Rollout 
+
+Assumption A1. (Latent Markov property) The latent state 
+
+Zt is a sufficient statistic for predicting Zt+1 under a fixed action sequence, so an open-loop rollout without observations follows the joint distribution 
+
+p(z1: H |a1: H−1) = p(z0)
+
+> H−1
+
+Y
+
+> t=0
+
+pθ (zt+1 |zt, a t) (1) 
+
+Assumption A2. (Stochastic transition) The transition model pθ (zt+1 |zt, a t) has strictly positive variance and bounded logits, which we take to give a categorical latent space Z a minimum per-step conditional entropy δ > 0
+
+satisfying 
+
+H(Zt+1 | Zt) ≥ δ (2) Under A1 the action sequence is treated as fixed and known, so (Z0, Z t, Z t+1 ) forms a Markov chain and the data pro-cessing inequality [8] applies. This gives a guarantee weaker than unbounded entropy growth. Since an open-loop rollout never reintroduces observations, I(Z0; Zt+1 ) ≤ I(Z0; Zt), or equivalently H(Zt | Z0) is non-decreasing in t until it saturates at the entropy ceiling of the latent alphabet. 
+
+H(Zt | Z0) ≤ H (Zt+1 | Z0) ≤ log 2 |Z| for all t ≥ 0 (3) For the 32 × 32 categorical latent studied here the ceiling is log 2 |Z| = 160 bits (Section III-D), the largest information the latent can carry, so the bounds of Sections III and IV are evaluated at this value and not assumed to grow without limit. The step from a non-increasing I(Z0; Zt) to a non-decreasing 
+
+H(Zt | Z0) also needs H(Zt) itself to be non-decreasing, which we take as a structural assumption for the RSSM studied here and do not prove. 
+
+Remark: A1 defines the open-loop condition, since closed-loop planning with posterior updates reduces entropy and needs a separate analysis. A2 fails for deterministic transitions but holds by construction for the stochastic categorical latent of the RSSM studied here. 
+
+B. The Roofline Model 
+
+The roofline model [9] tells whether a workload is limited by compute throughput or by memory bandwidth, through its arithmetic intensity 
+
+AI = FLOPs Bytes transferred (4) A device with peak throughput Π (FLOPs/s) and peak band-width β (bytes/s) has a ridge point ρ = Π /β (FLOPs/byte). Below it ( AI < ρ ) a workload is memory-bandwidth-bound and its performance follows β, so more compute throughput without more bandwidth gains nothing. Above it ( AI > ρ ) the workload is compute-bound and limited by Π.
+
+C. Information Theory and Landauer’s Principle 
+
+Shannon entropy H(Z) measures the average information in a random variable Z [8] and is given by H(Z) =
+
+− P 
+
+> z
+
+p(z) log 2 p(z). The mutual information I(Zt; Zt+1 ) be-tween consecutive latent states then gives the information that any transition computation must carry. Both quantities depend on the learned model and not on the hardware. Landauer’s principle [10] ties computation to thermodynam-ics by requiring any logically irreversible operation, such as erasing a bit, to dissipate at least 
+
+Emin = kB T ln 2 (5) as heat, where kB is Boltzmann’s constant and T is the oper-ating temperature. At T ≈ 300 K this is about 2.87 × 10 −21 
+
+J per bit erased, a thermodynamic floor that real solid-state devices exceed by a wide margin. III. T HEORETICAL ANALYSIS 
+
+We lower bound the cost of a single rollout step through the mutual information I(Zt; Zt+1 ) between consecutive latent states, which is the information the transition computation must propagate. By Section II-A, every step adds at least δ
+
+bits of new conditional entropy. 
+
+A. Arithmetic Complexity Bound on MAC Operations 
+
+Assumption A3. (Information flow in ALUs) The compu-tational primitive of the transition zt → zt+1 is the Multiply-Accumulate (MAC) operation of an Arithmetic Logic Unit (ALU), which processes b-bit operands, and every bit of information carried from zt to zt+1 passes through at least one gate evaluation, so free wiring is not credited. 
+
+Proposition 1. (Gate-count floor) Under A3, the number of logic gates that a circuit implementing the transition zt → zt+1 
+
+evaluates per step satisfies 
+
+N min  
+
+> gates
+
+≥ I(Zt; Zt+1 ) (6) At the MAC level, each b-bit operand carries at most b bits, so propagating I(Zt; Zt+1 ) bits through such a datapath takes at least OPS min  
+
+> step
+
+≥ I(Zt; Zt+1 )
+
+b (7) For a planning call with B trajectories over horizon H this becomes OPS min  
+
+> total
+
+≥ B × H × I(Zt; Zt+1 )
+
+b (8) A b-bit MAC is realized with O(b2) gates in standard array multipliers [11]. We use this count, K(b) ∝ b2, only as a realization cost and not as a proven lower bound, since superlinear lower bounds for multiplication remain an open problem. It is applied only in Section V-B to compare ALU precisions and does not enter Eqs. (6)–(8). 
+
+Remark: Eqs. (7)–(8) show the minimum MAC count grow-ing as 1/b , but each MAC costs K(b) ∝ b2 gates, so the total gate cost scales as b I (Zt; Zt+1 ) and falls with precision. Low precision need not be optimal for task performance, since quantization error may require extra rollout steps. 
+
+B. Thermodynamic Lower Bound on Energy (Proposition 2) 
+
+Assumption A4. (Logical irreversibility) Each step over-writes zt with zt+1 in memory, so zt → zt+1 is many-to-one over possible trajectories. 
+
+Proposition 2. (Thermodynamic energy bound) Under A4, and treating the sampling noise as an additional input of the update, overwriting zt with zt+1 discards at least H(Zt |
+
+Zt+1 ) = H(Zt)−I(Zt; Zt+1 ) bits, so by Landauer’s principle a step dissipates at least Estep ≥ H (Zt | Zt+1 ) kB T ln 2 . This quantity vanishes for an information-preserving update and does not follow from I(Zt; Zt+1 ) alone, so unlike Proposition 3 it is a model-dependent reference scale that we state without evaluating. 
+
+C. Physical Limits of CMOS Energy Dissipation 
+
+Landauer’s limit is the ultimate floor, but it ignores the physics of semiconductor switching. A more realistic baseline is the minimum dynamic energy of the transistors themselves. 
+
+Assumption A5. (CMOS switching limit) Each gate transi-tion on a CMOS substrate charges and discharges a parasitic capacitance Cgate at supply voltage Vdd .
+
+Proposition 3. (Dynamic energy floor) The energy of one rollout step in a standard CMOS process is at least the minimum gate evaluations Ngates of Proposition 1 times the switching energy per gate 
+
+ECM OS step ≥ I(Zt; Zt+1 ) ·  αC gate V 2
+
+> dd
+
+ (9) where α ∈ (0 , 1] is the switching activity [12]. 
+
+D. Numerical Evaluation of the Bounds 
+
+For the RSSM profiled in Section IV, the 32 ×32 categorical latent has a maximum Shannon entropy of exactly 160 bits (32 ×log 2 32 ), so I(Zt; Zt+1 ) ≤ 160 bits per step. We evaluate the floor at this ceiling. Substituting this into Proposition 3 with TSMC 12nm Fin-FET parameters [13] ( Vdd = 0 .8 V, Cgate ≈ 1 fF, α = 0 .1)gives 
+
+ECM OS step ≥ 160 ×(0 .1×10 −15 ×0.82) = 1 .024 ×10 −14 J (10) and for a planning call with B = 32 and H = 20 , counting each of the B × H transitions as distinct 
+
+ECM OS plan ≥ 32 × 20 × 1.024 × 10 −14 ≈ 6.55 × 10 −12 J (11) Measured on a 12nm GPU at the same B = 32 and H = 20 ,a planning call consumes 3.873 × 10 −1 J (mean of 10 trials, 
+
+σ = 5 .923 ×10 −3 J, Fig. 3). Since I(Zt; Zt+1 ) ≤ 160 bits, the floor above is the largest value the bound can take, so for these device parameters the measured energy is at least 5.91 × 10 10 
+
+times the CMOS floor, roughly eleven orders of magnitude. The Landauer scale of 2.87 × 10 −21 J per bit lies more than four orders below the 6.4 × 10 −17 J switching energy per gate used here, so the CMOS floor is the binding one. IV. E MPIRICAL PROFILING OF GENERAL -P URPOSE 
+
+ARCHITECTURES 
+
+Section III puts the energy floor many orders of magnitude below that of practical systems. Here we profile an RSSM on a GPU to see where the gap comes from and whether the dissipated energy can leave a millimeter-scale tile. 
+
+A. Experimental Setup 
+
+The RSSM follows [3] and is implemented in PyTorch. It has a 512-unit GRU as its deterministic state, a 32 × 32 
+
+categorical stochastic latent that flattens to 1024 dimensions, and a linear head that maps both states to a 512-dimensional feature. All experiments run on a dedicated, isolated NVIDIA Tesla T4 GPU with B = 32 and H ∈ { 5, 10 , 15 , 20 }. Byte traffic for the roofline analysis (Section IV-B) is computed analytically from weight and activation sizes, and energy is measured under sustained load with pynvml power monitoring, averaged over 10 independent trials. The profile targets the structure of the rollout and not learned weights. 
+
+B. Generational Roofline Analysis of Rollout Operations 
+
+We project the rollout operations onto the roofline of three NVIDIA generations, the T4, A100, and H100 [14]. Arithmetic intensity is the ratio of FLOPs to minimum DRAM traffic, with the softmax exponentiation counted as a 15-FLOP Special Function Unit (SFU) cost. As Fig. 1 shows, the ridge points divide the plane into a memory-bound region R1, a transition region R2, and a compute-bound region R3. The arithmetic intensity of the workload lies between 0.38 and 15 .55 FLOPs/byte, well below even the lowest ridge point tested (153.0 FLOPs/byte for the A100), so it stays in R1 on every GPU at every precision. Since no tested GPU leaves R1, extra FLOP/s cannot help, and the remedy is an architecture that raises effective arithmetic intensity and pushes the workload toward R3. This is the origin of the Near-Memory Compute Unit (NMCU) and Latent State Scratchpad (LSS) in Section V. Fig. 1. Roofline projection of the rollout operations on three GPU generations (FP16 Tensor Core path). Ridge points are 203.5 (T4), 153.0 (A100), and 295.2 FLOPs/byte (H100), all for dense FP16. All operations (0.38 to 15.55 FLOPs/byte) lie in the memory-bound region R1 on every GPU. 
+
+C. Dynamic Activation Sparsity and Sustained Energy Profil-ing 
+
+Activation sparsity of a trained policy depends on the downstream environment, so we use an analytic stress test as an environment-agnostic baseline. A converged world model commits to a trajectory, so its per-step predictive entropy 
+
+H(Zt+1 | Zt) falls toward δ while the cumulative H(Zt | Z0)
+
+of Section II-A keeps growing. We emulate this by progres-sively decaying the softmax temperature [15] over an H = 20 
+
+rollout. This yields an illustrative sparsity trajectory under strong entropy collapse and not a bound on what a trained model would show.    
+
+> Fig. 2. Dynamic activation sparsity (values <0.01 ) under the analytic softmax-temperature-decay stress test, a synthetic proxy and not a trained-policy measurement. Sparsity stabilizes at 14.0% for the deterministic state and 29.0% for the feature projection.
+
+As Fig. 2 shows, sparsity climbs as entropy drops over the horizon and settles at 14.0% for the deterministic GRU state and 29.0% for the feature projection. GPUs execute dense tensor operations, so near-zero elements still pay the full memory-access and MAC cost. This is the regime in which reduced precision becomes attractive, and it motivates the dynamic precision scaling of the Variable Precision Rollout Units (VPRU). 
+
+Sustained Power and Energy Telemetry. Multiplying ex-ecution time by the rated TDP misstates the energy of a memory-bound workload whose compute cores often stall. We therefore read board-level power-sense telemetry through 
+
+pynvml every 50 ms across a continuous 3-second robotic planning loop. The measurements are compared with the dynamic switching floor ECM OS step of Proposition 3 for the TSMC 12nm FFN process of the T4 die, not with an idealized thermodynamic limit.            
+
+> Fig. 3. Measured sustained GPU energy per planning call (mean of 10 trials, with standard deviation) against the 12nm CMOS dynamic switching floor. The gap is 5.91 ×10 10 at H= 20 , the headline configuration of Section III-D, and rises to 6.08 ×10 10 at shorter horizons because of a fixed per-call overhead.
+
+Fig. 3 shows three findings. First, the board draws 68.19 W, close to the 70 W rated TDP of the T4, even though the roofline analysis leaves the compute units largely idle. Second, energy scales linearly with H, as the bounds of Section III predict. Third, the gap to the 12nm CMOS floor is 5.91 × 10 10 at H = 20 . Since ECM OS step bounds only data-path transistors, while the 68.19 W board power also covers GDDR6 DRAM, voltage regulation, and interconnect, the gap reflects the whole subsystem and not a clean logic-versus-logic comparison, although the low compute utilization of Section IV-B points to data movement as the main contributor. This motivates moving computation next to the memory arrays through the NMCU. 
+
+D. Transient Non-Linear Thermal Dynamics 
+
+The dissipated energy appears as localized Joule heating. To test whether such a compute density is thermally feasible in edge robotics, we solve the 3D transient non-linear heat conduction equation 
+
+ρmCp
+
+∂T (r, t )
+
+∂t = ∇ · 
+
+
+
+k(T )∇T (r, t )
+
+
+
++ qv (r, t ) (12) where ρm is the material density, Cp the specific heat ca-pacity, T (r, t ) the temperature field, and qv (r, t ) the localized volumetric heat generation. The thermal conductivity of silicon, k(T ), degrades at elevated temperature. Following the measurements of Glass-brenner and Slack [16], we model it empirically as k(T ) = k300 
+
+ 300 
+
+T
+
+γ
+
+(13) where k300 ≈ 152 W/m · K and γ ≈ 1.35 come from a log-log regression of their data between 300 and 600 K ( R2 =0.994 ). For the worst case we use the longest tested horizon, 
+
+H = 20 , and sustained back-to-back planning calls. At 0.387 
+
+J per call this corresponds to about 176 calls per second, well above the 30 Hz of typical real-time robotic control, where the planning energy alone would average only about 11.6 W. The baseline scenario is therefore a throughput-bound worst case and not a 30 Hz operating point. The baseline flux Qbaseline = 6 .17 × 10 6 W/m 2 is not measured directly. It follows from assigning about 9% of the measured 68.19 W board power to a 1 mm × 1 mm near-memory compute tile. Since Eq. (12) needs a volumetric source, we place this dissipation in the active volume of the tile with a tSi = 100 μm silicon layer, so qv = Q/t Si . Its top surface exchanges heat with a 300 K ambient through an effective conductance hef f = 23 ,850 W/(m 2 · K), the series resistance of a 1.5 mm copper spreader ( kCu ≈ 385 W/(m ·K)) and a thermal interface material of 0.38 K · cm 2/W, which idealizes the heat sink behind the spreader as held at ambient. For the baseline GPU-class load (Scenario A) we treat the tile as a concentrated hotspot inside a streaming multipro-cessor, since no floorplan-resolved power map of the T4 is available. The 9% share is an order-of-magnitude assumption, and since the temperature rise is linear in Q the 556.07 K peak scales with it, so we read it as a stress case and not a measured temperature. It gives qv,baseline = 6 .17 × 10 10 W/m 3. For the WMPA (Scenario B), the design-target 40 × reduction gives 
+
+qv,W M P A = 1 .54 × 10 9 W/m 3. Both sources are applied to the FEM model and evaluated at t = 5 .0 s, which is far longer than the thermal time constant of the modeled tile, so the reported peaks are effectively steady-state values. Scenario A rises to a peak of 556 .07 K, which is 256 .07 Kabove ambient, whereas Scenario B stays at 306 .52 K, a rise of only 6.52 K. As a consistency check, the steady-state one-dimensional balance ∆T ≈ Q/h ef f gives 258 .7 K and 6.5 Kfor the two scenarios, within about 1% of the FEM rises. The rise is therefore set mainly by the heat-spreading boundary, with the degradation of k(T ) a secondary effect. A sustained ∼ 550 K raises subthreshold leakage and, fol-lowing Black’s model [17], shortens electromigration lifetime, a serious risk of hardware failure. Even with this idealized spreader the baseline power density cannot be sustained, whereas the WMPA target stays near ambient. These results assume an ideal sink behind the spreader and a hotspot flux estimated from a flat 9% power share, so they establish relative feasibility and not absolute operating temperatures. V. P ROPOSED ACCELERATOR ARCHITECTURE 
+
+A. Design Principles and Overview 
+
+Five observations from the preceding sections, spanning theoretical bounds, hardware measurements, and an analytic proxy, motivate the WMPA. First, all rollout operations have 
+
+AI < ρ on all three GPUs (Section IV-B), so extra FLOP/s do not improve throughput. Second, in the analytic stress test of Section IV-C, a synthetic proxy and not a trained-policy measurement, the GRU state reaches 14 .0% sparsity and the feature projection 29 .0% , none of which dense hardware ex-ploits. Third, the CMOS floor of Proposition 3 grows linearly with I(Zt; Zt+1 ) ≤ H (Zt), which sets the minimum energy scale of a step but does not by itself prescribe a precision schedule. Fourth, the B parallel trajectories share z0 and diverge gradually, so early rollout steps overlap. Fifth, under sustained back-to-back planning, GPU-class power density raises a mm-scale tile by 256 .07 K even with an idealized heat spreader, whereas a 40 × lower power density would limit the rise to 6.52 K (Section IV-D). These observations call for an architecture that breaks the bandwidth bottleneck, spends precision where the prediction is uncertain, and fits a thermal budget. The World Model Planning Accelerator (WMPA) is a conceptual co-designed chip with four specialized components, shown in Fig. 4. 
+
+B. Component Design and Justification 
+
+Near-Memory Compute Units (NMCU). The roofline analysis of Section IV-B identifies off-chip data movement, not arithmetic, as the bottleneck. The NMCU co-locates compute logic with SRAM, so the GRU state update and latent projec-tion execute inside the memory subsystem without transfers over the main memory bus [5]. The 80% cut in off-chip traffic is a design target and not a figure from the literature, and it presumes that the NMCU absorbs the memory-bound GRU and projection operations. 
+
+Entropy Estimation Hardware (EEH). The EEH estimates the Shannon entropy of the predictive distribution over the next latent state in real time and sets the numerical precision per step. High-entropy predictions run at full precision and low-entropy (confident) predictions at reduced precision, since a confident prediction is expected to be less sensitive to quantization error. This is a robustness heuristic and not a consequence of the bounds of Section III, which fix only the minimum energy scale. Low-entropy steps are expected to make up a substantial share of a converged rollout (Section IV-C), but the accuracy cost of reduced precision remains to be validated. 
+
+Variable Precision Rollout Units (VPRU). Numerical precision trades off against hardware cost. For this small sequential GRU workload we assume that an FP16 tensor-core operation takes about 30 cycles end to end, whereas INT8 ALUs take 2 to 4 cycles at roughly 2× the FP16 throughput and INT4 ALUs deliver roughly 4×. Under the 
+
+K(b) ∝ b2 gate-count model (Section III-A), INT8 and FP16 ALUs cost about 4× and up to 16 × the energy per operation of INT4, the latter being an upper estimate. Driven by the EEH, the VPRU uses this trade-off at runtime. As Fig. 2 shows, computation goes to the FP16 ALUs while the model’s prediction confidence is below a 90% threshold, as in early exploratory steps, and to the INT8 or INT4 ALUs above it. Off Chip DRAM (GDDR6)       
+
+> Latent State Scratchpad (LSS)
+> Near-Memory Compute Unit (NMCU)
+> Entropy Estimation Hardware (EEH)
+> Estimates entrop y of the latent state / Selects precision at 90 percent confidence threshold
+> Variable Precision Rollout Unit (VPRU)
+> 40 percent of steps FP16, 60 percent INT8 or INT4
+> WMPA tile: 1 mm ×1 mm, 12 nm, 1.70 W
+> z0
+> Zt, trajectory 1
+> Zt, trajectory 2
+> Zt, trajectory 3
+> -Copy on write storage
+> -B = 32 parallel trajectories
+> -2MB SRAM per tile
+> -0.68mm 2, 0.87ns access time
+> -60 to 70% fewer redundant
+> reads
+> GRU MACs
+> ht∈ℝ⁵¹²
+> 512 dim determi nistic state
+> Prior Network
+> logits ∈ℝ^(32 ×32)
+> 32 x 32 categorial logits
+> Demultiplexer
+> FP16 ALUs
+> approx. 30 cycles
+> INT8 ALUs
+> 2 to 4 cycles
+> INT4 ALUs
+> 2 to 4 cycles
+> Multiplexer
+> Latent projection head
+> 512-dim feature vector
+> Network-on-Chip (NoC) mesh
+> Links to neighboring tiles T1 and T2
+> −80 % off -chip traffic (design target)
+> Data Flow
+> Precision Control
+> Residual off-chip tra ffic, about 20 %
+
+Fig. 4. WMPA block diagram showing the NMCU, EEH, VPRU, and LSS components and the data flow during a rollout step (1.70 W denotes the 40 ×-reduced package power target, corresponding to 0.154 W per 1 mm 2 tile under the hotspot scaling of Section IV-D). 
+
+This progressive precision reduction [7] confines the high cost of full precision to high-entropy states. In the H = 20 stress test the confidence crosses the threshold between steps 7 and 8, so 8 of the 20 steps (40%) run on FP16 ALUs and 12 (60%) on INT8 or INT4 ALUs. This split comes from a synthetic proxy and not a trained policy, and it must be validated against the rollout dynamics of a trained agent. 
+
+Latent State Scratchpad (LSS) & Inter-Tile Routing. In tree-based planning the B trajectories share action prefixes before branching. The LSS is an on-chip SRAM buffer that stores their latent states with copy-on-write semantics, so shared prefixes are cached and states are duplicated only at branch points, which reduces redundant read bandwidth by an estimated 60 to 70%. A larger capacity lowers the DRAM miss rate at the cost of access latency, and CACTI 7.0 [18], run at 22 nm and scaled to 12 nm, projects that growing the LSS from 1 MB to 2 MB raises its area from 0.32 mm 2
+
+to 0.68 mm 2 and its access time from 0.65 ns to 0.87 ns (Section V-C gives the scaling). The WMPA targets 2 MB per tile as a balance between reuse and latency. To limit latency, the WMPA partitions the LSS into smaller SRAM arrays distributed across tiles (e.g., T1 and T2) and links them with a high-bandwidth Network-on-Chip (NoC) mesh. 
+
+C. Projected Performance, Area, and Emulation 
+
+We model the SRAM arrays of the LSS and NMCU with CACTI 7.0 [18], which has no validated device data below 22 nm. We therefore model the 2 MB LSS at 22 nm, which gives a data-array area of 2.297 mm 2 and an access time of 1.599 ns, and scale by (12 /22) 2 for area and 12 /22 for access time to obtain 0.68 mm 2 and 0.87 ns at 12 nm. This is a first-order approximation and not validated 12 nm compiler output. The SRAM array takes roughly 68% of the 1 mm × 1 mm tile of the thermal simulation (Section IV-D), leaving the rest for the NMCU, VPRU, and EEH logic. Data movement is expected to dominate the energy of this workload (Section IV-B), and for a memory-bound operation compute utilization is bounded by AI /ρ , which on the T4 ( ρ =203 .5 FLOPs/byte) ranges from 0.19% for stochastic sampling to 7.6% for the GRU transition. The VPRU routes 40% of rollout steps to FP16 and 60% to INT8 or INT4 under the 
+
+K(b) ∝ b2 model, and the LSS cuts redundant read bandwidth by an estimated 60 to 70%. Together with the NMCU, the WMPA targets about 80% less off-chip traffic. The NMCU and LSS act on the same data-movement term, so their savings overlap and cannot be multiplied. We therefore adopt a 40 ×
+
+reduction in total package power dissipation, from 68.19 W to 1.70 W (corresponding to 0.154 W on the 1 mm × 1 mm active tile under the same 9% hotspot share of Section IV-D, which assumes the WMPA package distributes power like the T4, or qv, WMPA = 1 .54 ×10 9 W/m 3), as a design target and not as a derived or measured result, to be replaced by synthesized power numbers. Under the thermal model of Section IV-D this per-tile dissipation holds the tile at 306.52 K and, if energy per call scales with power, leaves the WMPA about 1.5 × 10 9
+
+times above the CMOS floor. Because the one-dimensional balance ∆T ≈ Q/h ef f is linear in power, a reduction of about 
+
+5× already brings the baseline rise to roughly 50 K, so the thermal conclusion does not depend on reaching the full target. The WMPA still operates many orders of magnitude above the theoretical bounds, but the design target yields a workload that dedicated silicon can sustain within an idealized thermal budget, a prerequisite for further optimization. VI. C ONCLUSION 
+
+This paper characterizes the computational and physical cost of world model planning. Combining information-theoretic bounds, hardware profiling, and 3D transient nonlinear thermal simulation, we find that a GPU executing latent rollouts consumes roughly eleven orders of magnitude more energy than the CMOS dynamic floor, and that under sustained back-to-back planning this inefficiency drives a millimeter-scale tile to an unsustainable temperature even with an idealized heat spreader. Hardware for world model planning should therefore follow the structure of the computation, which is sequential and, in our synthetic proxy, increasingly sparse and low-entropy, and not that of general-purpose accelerators. The WMPA combines near-memory computing with entropy-driven precision scaling to attack the dominant data-movement and thermal constraints. It remains far above the theoretical floor, but under its power-reduction design target it holds the tile near ambient, which gives a foundation for further architectural and device-level optimization. Three limits qualify these results. The precision schedule rests on a synthetic entropy-collapse proxy, the 40 ×
+
+reduction is a design target and not a synthesis result, and the thermal model places an ideal sink behind the spreader. Addressing them requires a trained agent, a synthesized im-plementation, and a package-level thermal model. We view the WMPA as a starting point for algorithm-hardware co-design that brings world models to power- and thermally constrained robots. REFERENCES [1] N. Hansen, H. Su, and X. Wang, “Temporal difference learning for model predictive control,” in Proceedings of the 39th International Conference on Machine Learning (ICML) , vol. 162. PMLR, 2022, pp. 8387–8406. [2] J. Schrittwieser, I. Antonoglou, T. Hubert, K. Simonyan, L. Sifre, S. Schmitt, A. Guez, E. Lockhart, D. Hassabis, T. Graepel et al. ,“Mastering atari, go, chess and shogi by planning with a learned model,” 
+
+Nature , vol. 588, no. 7839, pp. 604–609, 2020. [3] D. Hafner, J. Pasukonis, J. Ba et al. , “Mastering diverse control tasks through world models,” Nature , vol. 640, pp. 647–653, 2025. [4] N. P. Jouppi, C. Young, N. Patil, D. Patterson, G. Agrawal, R. Bajwa, S. Bates, S. Bhatia, N. Boden, A. Borchers et al. , “In-datacenter performance analysis of a tensor processing unit,” in Proceedings of the 44th Annual International Symposium on Computer Architecture (ISCA) .IEEE, 2017, pp. 1–12. [5] O. Mutlu, S. Ghose, J. G´ omez-Luna, and R. Ausavarungnirun, “Pro-cessing data where it makes sense: Enabling in-memory computation,” 
+
+Microprocessors and Microsystems , vol. 67, pp. 28–41, 2019. [6] S.-C. Lin, Y. Zhang, C.-H. Hsu, M. Skach, M. E. Haque, L. Tang, and J. Mars, “The architectural implications of autonomous driving: Constraints and acceleration,” in Proceedings of the 23rd International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS) . IEEE, 2018, pp. 751–766. [7] P. Micikevicius, S. Narang, J. Alben, G. Diamos, E. Elsen, D. Garcia, B. Ginsburg, M. Houston et al. , “Mixed precision training,” in Interna-tional Conference on Learning Representations , 2018. [8] T. M. Cover and J. A. Thomas, Elements of information theory . John Wiley & Sons, 2006. [9] S. Williams, A. Waterman, and D. Patterson, “Roofline: an insightful visual performance model for multicore architectures,” Communications of the ACM , vol. 52, no. 4, pp. 65–76, 2009. [10] R. Landauer, “Irreversibility and heat generation in the computing process,” IBM journal of research and development , vol. 5, no. 3, pp. 183–191, 1961. [11] J. E. Savage, Models of Computation: Exploring the Power of Comput-ing . Addison-Wesley Longman Publishing Co., Inc., 1998. [12] J. M. Rabaey, A. Chandrakasan, and B. Nikolic, Digital Integrated Circuits: A Design Perspective . Prentice Hall Englewood Cliffs, 2002, vol. 2. [13] S. Liu et al. , “A 12nm finfet technology featuring 2nd generation finfet for low power and high performance applications,” in 2017 Symposium on VLSI Technology . IEEE, 2017, pp. T18–T19. [14] NVIDIA Corporation, “Nvidia h100 tensor core gpu architecture,” NVIDIA, Tech. Rep., 2022. [15] G. Hinton, O. Vinyals, and J. Dean, “Distilling the knowledge in a neural network,” arXiv preprint arXiv:1503.02531 , 2015. [16] C. Glassbrenner and G. A. Slack, “Thermal conductivity of silicon and germanium from 3 k to the melting point,” Physical Review , vol. 134, no. 4A, p. A1058, 1964. [17] J. R. Black, “Electromigration—a brief survey and some recent results,” 
+
+IEEE Transactions on Electron Devices , vol. 16, no. 4, pp. 338–347, 1969. [18] R. Balasubramonian, N. P. Jouppi, and N. Muralimanohar, “Cacti 7: Designing 3d memory and main memory architectures,” University of Utah / Hewlett Packard Labs, Tech. Rep., 2017.

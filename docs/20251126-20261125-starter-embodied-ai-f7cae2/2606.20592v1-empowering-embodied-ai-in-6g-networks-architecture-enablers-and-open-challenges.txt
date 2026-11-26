@@ -1,0 +1,244 @@
+Title: Empowering Embodied AI in 6G Networks: Architecture, Enablers, and Open Challenges
+
+URL Source: https://arxiv.org/pdf/2606.20592v1
+
+Published Time: Tue, 23 Jun 2026 00:03:10 GMT
+
+Number of Pages: 8
+
+Markdown Content:
+This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. 
+
+# Empowering Embodied AI in 6G Networks: Architecture, Enablers, and Open Challenges 
+
+Junaid Sajid, Sheikh Salman Hassan, Member, IEEE, Wenshuai Liu, Yan Kyaw Tun, Senior Member, IEEE, 
+
+Yaru Fu, Member, IEEE, Nguyen H. Tran, Senior Member, IEEE, Zhu Han, Fellow, IEEE, 
+
+Cedomir Stefanovic, Senior Member, IEEE, Tharmalingam Ratnarajah, Senior Member, IEEE , and Muhammad Mahtab Alam, Senior Member, IEEE 
+
+Abstract —Embodied artificial intelligence (AI) is emerging as a key driver of the sixth-generation (6G) wireless networks by enabling agents that continuously perceive, communicate, and act in dynamic physical environments. Unlike conventional AI systems that process disembodied data, embodied agents such as robots, autonomous vehicles, and extended reality (XR) devices operate through closed-loop perception-communication-action (PCA) interactions, where communication performance directly affects physical behavior, control stability, and task success. However, existing AI-native wireless architectures remain largely connectivity-centric and are not designed to support task-driven embodied intelligence at large scale. Therefore, we present a holistic framework for embodied AI-native 6G systems, in which communication, sensing, computation, and control are jointly designed as a unified closed-loop infrastructure. We introduce a system-level PCA architecture, discuss key enabling technologies and representative applications, and highlight major open challenges in multimodal intelligence, edge-aware deploy-ment, evaluation, trustworthiness, and practical implementation. Our central argument is that future 6G systems must evolve from intelligent communication platforms into active enablers of embodied physical intelligence. 
+
+Index Terms —Embodied AI, 6G wireless networks, semantic communications, digital twins, autonomous systems, edge intelli-gence, and multi-agent systems. 
+
+I. I NTRODUCTION & B ACKGROUND 
+
+Artificial intelligence (AI) is moving beyond cloud-centric inference toward embodied agents that continuously perceive, 
+
+Junaid Sajid and Muhammad Mahtab Alam are with the Thomas Jo-hann Seebeck Department of Electronics, Tallinn University of Technology (TalTech), 19086 Tallinn, Estonia Emails: junaid.sajid@taltech.ee; muham-mad.alam@taltech.ee. Sheikh Salman Hassan is with the Institute for Imaging, Data and Commu-nication (IDCoM), The University of Edinburgh, Edinburgh EH9 3BF, United Kingdom. Email: shassan@ed.ac.uk. Wenshuai Liu is with the School of Artificial Intelligence and Computer Science, Jiangnan University, Wuxi, Jiangsu, 214122, China, and also with the School of Science and Technology, Hong Kong Metropolitan University, Hong Kong, 999077, China. Email: liuws@stu.jiangnan.edu.cn. Yan Kyaw Tun and Cedomir Stefanovic are with the Department of Electronic Systems, Aalborg University, 9220 Aalborg, Denmark. Emails: ykt@es.aau.dk; cs@es.aau.dk. Yaru Fu is with the School of Science and Technology, Hong Kong Metropolitan University, Hong Kong, 999077, China. Email: yfu@hkmu.edu.hk. Nguyen H. Tran is with the School of Computer Science, The University of Sydney, Australia. Email: nguyen.tran@sydney.edu.au. Zhu Han is with the Department of Electrical and Computer Engi-neering at the University of Houston, Houston, TX 77004 USA (e-mail: hanzhu22@gmail.com). Tharmalingam Ratnarajah is with the Department of Electrical and Com-puter Engineering, San Diego State University, San Diego, CA 92182, USA. Email: t.ratnarajah@ieee.org. 
+
+communicate, and act in the physical world. Unlike conven-tional AI pipelines that operate on static datasets and generate isolated predictions, embodied AI unfolds through closed-loop interactions with the environment, where each action shapes subsequent observations. As a result, system performance is determined not only by inference accuracy but also by the timeliness and correctness of physical actions. This shift is especially important for autonomous robots, intelligent vehi-cles, extended reality (XR) devices, and other cyber-physical systems [1]. This evolution fundamentally changes the role of wireless networks. Embodied AI agents generate multimodal sensing data, exchange control and coordination messages, and depend on timely feedback to maintain stability and safety. In such settings, the network is no longer a passive data transport layer; it becomes part of the physical control loop itself. However, existing wireless architectures remain largely connectivity-centric, with design objectives centered on throughput, cov-erage, and bit-level reliability. These objectives are necessary but insufficient for embodied AI, where the main problem is whether the right information reaches the right agent at the right time to support the right action. This mismatch exposes a key limitation of current AI-native networking. A network can employ AI for scheduling, beamforming, and resource allocation. However, we remain disconnected from the physical consequences of AI agent be-havior. Therefore, embodied AI requires a deeper integration in which communication, sensing, computation, and control are jointly designed as a unified closed-loop system. Additionally, wireless performance must be evaluated not only by communi-cation quality but also by its impact on task execution, control stability, and physical safety. We illustrate the vision of sensing data from smart factories, cities, and healthcare environments, which is processed through 6G infrastructure to enable real-time inference and coordinated decision-making, while control signals are delivered back to embodied agents to complete the loop in Fig. 1. Emerging 6G technologies make this transformation feasi-ble, such as semantic and goal-oriented communication (Sem-Com), which can prioritize task-relevant information rather than uniformly transmitting raw data, thereby aligning commu-nication with embodied AI perception and action [2], [3]. Edge intelligence enables latency-sensitive inference close to agents. At the same time, digital twin networks (DTNs) provide synchronized virtual replicas of physical agents, environments, and network states for predictive orchestration and safer policy testing [4]. Moreover, ongoing IEEE standardization efforts 1 
+
+> arXiv:2606.20592v1 [cs.NI] 17 May 2026 This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible.
+> Fig. 1. Closed-loop sensing-communication-intelligence-actuation framework enabled by 6G. The physical world generates sensing data that is transmitted through 6G infrastructure for real-time processing and AI-driven decision-making. Control signals are then delivered to embodied AI agents, which act on the environment and provide feedback, forming a continuous closed-loop system for intelligent, low-latency operation.
+
+are reinforcing the broader transition toward intelligence-native mobile systems [5]. However, these advances are still largely studied in isolation, and a unified framework that explicitly links embodied AI workloads to 6G architecture and orchestration remains lacking [6]. We address the gap by providing a vision that future 6G systems should be designed as infrastructures for embodied AI rather than as high-performance communication platforms alone. To this end, we adopt the perception-communication-action (PCA) loop as the fundamental design abstraction, where communication is treated as an active component of physical interaction rather than a standalone service. Based on this proposal, our main contributions are summarized as follows:  
+
+> •
+
+We present a system-level framework that integrates embod-ied PCA loops into the architectural design of 6G networks.  
+
+> •
+
+We identify key 6G enablers for embodied AI services, which include SemCom, integrated sensing-communication-computation (ISCC), edge intelligence, and DTNs.  
+
+> •
+
+We present an illustrative case study showing how joint optimization of sensing, communication, and computation can improve system utility under resource constraints.  
+
+> •
+
+We discuss major open challenges and future research direc-tions, including evaluation metrics, orchestration strategies, trustworthiness, standardization, and deployment feasibility. II. E MBODIED AI FOR 6G: P RELIMINARIES 
+
+A. Why Embodied AI for 6G Wireless System Design? 
+
+Traditional AI-native networks aim to make the commu-nication system itself more intelligent and robust through capabilities, i.e., learning-based channel estimation, adaptive beamforming, and traffic-aware scheduling [7]. While these techniques improve network operation, they cannot make the network suitable for embodied AI. The key distinction is that embodied AI is not governed solely by communication performance, but also by the physical consequences of com-munication on perception, decision-making, and action [8]. A low packet error rate does not guarantee stable robot control, and high throughput does not guarantee safe autonomous driving if perception updates arrive too late. In embodied AI systems, communication failures and delays can directly propagate into incorrect and unsafe physical behavior. This creates a fundamental mismatch between connectivity-centric networking and embodied AI. In conventional wireless design, communication is often treated as an end in itself, to reliably deliver data. In contrast, embodied AI commu-nication is a means to support timely and correct physical action. Therefore, wireless communication becomes part of the closed-loop interaction between agent and environment rather than an isolated service layer. This shift motivates a different design perspective for 6G, in which communication must be aligned with control objectives, task success, and physical safety. Thus, embodied AI in wireless systems can be understood as a setting where AI agents interact with the physical world through sensing, communication, computation, and actuation over the network. The resulting intelligence emerges through continuous feedback, i.e., agents perceive the environment, exchange task-relevant information, take actions, and observe the consequences of those actions [9], [10]. This closed-loop behavior is naturally captured by the PCA loop, which we adopt as the core abstraction of embodied AI-native 6G systems. 2This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. TABLE I REPRESENTATIVE EMBODIED AI R EQUIREMENTS IN 6G S YSTEMS                                     
+
+> Agent Type Latency Reliability Uplink Intensity Deployment & Compute Profile
+> Industrial Robots [11] Sub-ms to 1ms Ultra-high Medium Moderate density, high edge Autonomous Vehicles 1–5ms Ultra-high High High-density V2X, high edge Aerial Drones 5–10 ms High Medium–High Moderate density, medium edge XR Devices <10 ms (MTP) High High Very high density, very high edge Wearables / IoT 10 –100 ms Moderate Low–Medium Massive density, low–medium edge Digital Twins App-dependent High Variable Network-wide, very high edge
+> Fig. 2. 6G enabling stack for embodied AI highlights how physical-layer sensing and propagation control, task-aware communication, edge intelligence, and digital twins collectively support the closed-loop PCA operation.
+
+B. System Requirements for Embodied AI in 6G 
+
+Embodied AI imposes requirements on 6G networks that differ fundamentally from conventional communication ser-vices. Unlike enhanced mobile broadband (eMBB), which is largely optimized for downlink throughput, embodied AI workloads are often uplink-intensive and tightly constrained by task deadlines, control stability, and safety requirements. As a result, network performance must be assessed based on its impact on task execution rather than solely on bit-level fidelity. There are a few critical requirements as follows. First, embodied AI applications require ultra-low latency because delayed feedback can destabilize closed-loop control, especially in haptic teleoperation, collaborative robotics, and cooperative driving [11]. Second, many embodied AI tasks are safety-critical and therefore demand ultra-high reliability. Third, multimodal sensing generates substantial uplink load, since LiDAR, multi-camera, radar, and other sensor streams need to be transmitted, fused, and compressed in real time [12]. Fourth, dense deployments such as swarm robotics, connected vehicles, and XR environments require scalable coordination among many agents. Finally, real-time operation often necessitates distributed intelligence across devices, edge servers, and cloud platforms, which makes edge computing and split inference central design components [13]. These requirements are tightly coupled: improving sensing fidelity increases uplink traffic, redundancy for reliability raises la-tency and energy consumption, and edge intelligence reduces device burden while increasing communication dependence. Therefore, embodied AI 6G systems must jointly optimize communication, computation, and control within the PCA loop. We summarized a few representative embodied AI requirements in Table I. III. 6G E NABLING TECHNOLOGIES FOR EMBODIED AI As illustrated in Fig. 2, the most important enabler tech-nologies can be grouped into three categories, in the following subsections, i.e., those that improve task-aware perception and information delivery, those that support distributed intelligence and adaptive control, and those that make the wireless envi-ronment programmable and predictive. 
+
+A. Task-Aware Perception & Information Delivery 
+
+Embodied AI agents sense the environment and exchange task-relevant information. This is essential because embod-ied AI workloads are both perception-intensive and uplink-dominant, and transmitting all raw sensory data is often infea-sible. ISCC allows sensing, transmission, and edge processing to be jointly organized rather than separately provisioned. For embodied AI agents operating in dynamic environments, this enables network-assisted perception, where wireless in-frastructure can augment onboard sensing with radio-based environmental awareness and low-latency feedback. This inte-gration is valuable when local sensing is incomplete or when fast coordination among multiple agents is required. SemCom addresses a second bottleneck, i.e., embodied AI agents do not always need full signal or image reconstruction at the receiver, but rather the delivery of information that is most relevant to the current task. By transmitting features, intentions, object-level information, or compressed scene representations instead of raw multimodal streams, SemCom can reduce communica-tion burden while preserving task performance [2], [3]. It’s important for embodied AI, where communication should be evaluated not only by bit accuracy, but by how well it supports stable control, safe behavior, and successful task execution. 
+
+B. Distributed Intelligence & Adaptive Control 
+
+How and where intelligence is executed across embodied AI agents, i.e., edge infrastructure or cloud. Because embodied AI is latency-sensitive and resource-constrained, inference and decision-making cannot be placed solely in centralized cloud platforms. Therefore, edge intelligence and split computing play a central role. Large perception and decision models are expensive to execute entirely on devices such as robots, vehicles, and XR terminals. By partitioning inference across device and edge, 6G systems can reduce both end-to-end delay and device-side energy consumption. More importantly, the partition should be task and context-aware, since the best split depends on wireless conditions, task urgency, available com-pute resources, and safety requirements. Moreover, federated and distributed learning also support embodied AI by enabling continuous adaptation across multiple agents without requiring raw sensor sharing. An AI-native air interface complements this by embedding learning into the protocol operation itself. High-mobility em-bodied AI agents experience rapidly varying channels, irregu-lar traffic patterns, and heterogeneous reliability requirements that are difficult to manage with rigid model-based designs. Learning-based channel tracking, adaptive resource configu-ration, and over-the-air model aggregation can help maintain robust links and support timely coordination under dynamic conditions. In embodied AI settings, such adaptability is valuable not merely for communication efficiency but because it directly influences control responsiveness and multi-agent coordination. 3This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. Transmission Delay Sensing Delay  Inference Delay 
+
+Keypoints 
+
+Point Clouds 
+
+CSI 
+
+Latent Features 
+
+> Transformer-based
+> Fusion
+> Latent Vector Mapping
+> Task-Agnostic Filtering
+> Joint Source-Channel
+> Coding (JSCC)
+
+Local Processing Delay 
+
+> THz Spectrum (100+ GHz)
+> ISAC (Sensing-as-a-Service)
+> RIS-aided Coverage
+> URLLC (Sub-ms Latency)
+> AI-Native Air Interface
+> Embodied AI-enabled 6G
+> Wireless Infrastructure
+> Semantic Decoding &
+> Fusion
+> Real-time Scene
+> Reconstruction
+> Predictive World
+> Modeling
+> High-level Path Planning
+> Multi-Robot
+> Orchestration
+> Reactive Obstacle
+> Avoidance
+> Multi-joint Motion Control
+> Grasp Synthesis & Force
+> Control
+> Dynamic Path Execution
+> State Feedback
+> (Proprioception)
+
+Edge 
+
+Inference 
+
+Semantic 
+
+Encoder 
+
+> Feature
+> Extraction
+> Control &
+> Actuation
+
+Actuation Delay 
+
+Physical Sensors     
+
+> AI-Native Orchestrator (DRL-based)
+> Resouce Allocation Schedulling Adversarial Robustness Secure Control
+> Fig. 3. PCA for embodied AI-native 6G networks. Multimodal sensing data from embodied AI agents are locally processed and semantically encoded, transmitted through 6G infrastructure for edge and cloud intelligence, and translated into control actions that affect both the environment and future observations.
+
+C. Programmable & Predictive Network Environments 
+
+The network actively shapes and anticipates the conditions under which embodied AI interactions take place. This is particularly important because embodied agents operate in cluttered, mobile, and safety-critical environments where unre-liable propagation and delayed resource allocation can degrade physical performance. Advanced reconfigurable antenna and propagation technologies can help make the radio environ-ment more controllable. Instead of treating propagation as a passive constraint, 6G systems can increasingly shape beams, exploit near-field focusing, and adapt spatial transmission characteristics to maintain reliable links for moving embodied agents. This broad category includes reconfigurable surfaces, large-aperture and holographic arrays, and emerging physically reconfigurable antenna designs. Their common value lies in improving coverage continuity, interference management, and spatial reliability for multi-agent embodied interaction. DTNs provide a predictive capability by maintaining syn-chronized virtual replicas of physical agents, environments, and network states. DTNs also enable safer testing, proactive orchestration, and predictive optimization [4]. In embodied AI, their value is not simply network monitoring, but the ability to anticipate future sensing, communication, and computing demands before physical actions are executed, which makes DTNs relevant for closed-loop PCA systems, where deci-sions must be both timely and context-aware. These enabling technologies importance lies in how they collectively support the PCA loop, i.e., ISCC and SecCom improve perception and information delivery, edge intelligence and AI-native air interfaces support timely inference and adaptive coordination, and programmable propagation together with DTNs improve robustness and predictive orchestration. This cross-layer inte-gration allows 6G to evolve from a communication platform into an infrastructure for embodied AI. IV. A N EMBODIED AI-N ATIVE 6G A RCHITECTURE 
+
+We presented the envisioned embodied AI-Native 6G net-work architecture as illustrated in Fig. 3, where each compo-nent is discussed in subsequent sections. 
+
+A. Perception-Communication-Action Loop 
+
+We adopt the PCA loop as the core architectural abstraction for embodied AI-native 6G systems [1], [14]. The central idea is that perception, communication, and action cannot be designed independently, because delays or distortions at any stage propagate into physical behavior and affect future observations. At the perception stage, embodied AI agents and network infrastructure collect multimodal information, i.e., camera images, LiDAR point clouds, radar measurements, inertial data, and wireless sensing features. These inputs are processed through local feature extraction and semantic encod-ing to reduce redundancy and retain information that is most relevant to the current task. This step is particularly important because raw multimodal sensing can generate excessive uplink traffic and unnecessary latency. At the communication stage, it must provide task-aware transmission, latency-sensitive scheduling, and reliability-aware resource allocation so that the right information reaches the right destination within the required control horizon. From an embodied AI perspective, communication delay should be interpreted as part of the control loop rather than as an isolated QoS metric. Therefore, end-to-end loop delay is composed of sensing delay, local processing delay, transmission delay, inference delay, and actuation delay, and the bottleneck among these components can determine whether a physical task remains stable and safe. At the action stage, inference outputs are translated into physical or networked actions, i.e., robotic actuation, trajectory updates, resource reconfiguration, and beam control. These actions alter the environment and the network state, generating new observations and closing the loop. This continual feedback makes the network an active component of embodied AI [6]. 
+
+B. Multi-Agent Coordination & Cross-Domain Orchestration 
+
+Many embodied AI applications involve multiple agents, i.e., robots, vehicles, drones, and XR devices, which oper-ate in the same physical environment. In such settings, the network needs to support not only individual PCA loops but also the interaction among multiple coupled loops. This introduces additional requirements on synchronization, shared 4This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. 
+
+perception, distributed decision-making, and conflict-aware resource allocation. A key capability is cooperative perception, where agents exchange semantic features, maps, and object-level information to build a more complete understanding of the environment, e.g., connected vehicles share perception data to detect occluded obstacles, while drones exchange scene information to coordinate search or inspection tasks [12]. The value of cooperation lies not only in improving local sensing accuracy but in maintaining consistent shared situational awareness across agents. In embodied AI systems, inconsistency across agents can be as harmful as low sensing quality, since it may lead to unsafe and conflicting actions. Enabling interactions requires cross-domain orchestration across communication, computation, and memory resources. Embodied AI workloads are highly dynamic, i.e., the radio resources needed to transmit perception features, the edge resources needed to execute inference, and the memory re-sources needed to cache models and maps are all interdepen-dent. As a result, orchestration must be task-aware rather than packet-aware. Moreover, safety-critical tasks, i.e., collision avoidance and robotic control, should be prioritized over non-critical traffic, and resource allocation decisions should reflect task urgency, perception quality, and control sensitivity. In this framework, AI-driven orchestration can act as the control-plane intelligence of embodied AI-native 6G systems [4], [14]. A deep reinforcement learning (DRL)-based orchestrator observes communication conditions, sensing quality, agent requirements, and environmental context, and then adapts of-floading, scheduling, and resource allocation policies to jointly optimize latency, energy efficiency, and task success. The role of the DRL orchestrator is not simply network optimization, but maintaining stable and timely embodied AI interaction under resource constraints. 
+
+C. Design Insights and Performance Implications 
+
+The PCA view leads to several architectural insights that differ from conventional wireless design. First, latency be-comes a control variable rather than a pure QoS metric. Even modest end-to-end delay can destabilize fast embodied AI interactions, especially in tactile control, teleoperation, and cooperative driving. This means that average delay is often insufficient; what matters is whether loop latency remains within task-dependent stability limits. Second, embodied AI reverses the traditional traffic assumption of wireless sys-tems. Whereas many existing networks are largely downlink-oriented, embodied AI agents generate heavy uplink traffic due to continuous sensing and feedback. As a result, perception data, feature transmission, and uplink scheduling become central bottlenecks. Third, computation placement is no longer decided only by resource efficiency. The balance among local execution, edge inference, and cloud support needs to be deter-mined jointly by task urgency, environment dynamics, channel conditions, and safety constraints. In some cases, reduced model complexity and partial local autonomy can be preferable to aggressive offloading if the latter introduces unstable delays. Fourth, multi-agent embodied AI systems require consistency in addition to accuracy. A network that delivers individually accurate but temporally inconsistent views to different agents may still produce unsafe system-level behavior. This makes coordinated perception, freshness, and cross-agent agreement important architectural objectives. These observations also motivate a shift toward task and control-aware performance metrics, which can be defined as:  
+
+> •
+
+Loop latency : The total delay across sensing, communica-tion, inference, and actuation.  
+
+> •
+
+Task Success Probability : The likelihood of completing a physical task under communication and computation con-straints.  
+
+> •
+
+Control Stability Margin under Delay : the tolerance of the closed loop to latency and uncertainty.  
+
+> •
+
+Semantic Efficiency : The amount of task performance achieved per unit of communication and computation re-source. The architectural design makes it clear, i.e, embodied AI-native 6G systems should be designed around the stability and effectiveness of closed-loop PCA interactions, not around communication performance in isolation. V. R EPRESENTATIVE USE CASES 
+
+The value of embodied AI-native 6G becomes most ap-parent in applications where communication is tightly cou-pled with physical interaction. Although the specific sensing modalities, mobility patterns, and latency targets differ across scenarios, the common feature is the same, i.e., network behavior directly affects perception quality, action timeliness, and task success. The following use cases illustrate how different embodied applications stress different parts of the PCA loop. 
+
+A. Tactile Internet and Haptic Control 
+
+Tactile Internet and haptic control represent one of the most stringent embodied AI use cases, where remote robots must be controlled through real-time sensory and force feedback over wireless links [11]. The dominant challenge is loop stability, i.e., vision, force, and position measurements must be delivered and processed within very short deadlines, and control commands must be returned with extremely high reliability. In this case, semantic compression, edge-assisted control, and predictive feedback can help reduce uplink bur-den while preserving control performance. It highlights how communication delay becomes a direct control variable rather than a conventional QoS parameter. 
+
+B. Cooperative Autonomous Driving 
+
+Cooperative autonomous driving illustrates a multi-agent embodied AI scenario in which vehicles, roadside infrastruc-ture, and edge servers cooperate to build a shared perception of the environment [12]. Vehicles continuously generate LiDAR, radar, and camera data, but transmitting all raw observa-tions is infeasible. Instead, SemCom enables the exchange of object-level information, scene features, and trajectory intent. Moreover, ISCC allows infrastructure nodes to contribute to perception and collision avoidance. In this setting, the key 5This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. 
+
+challenge is not only low latency and high reliability, but also cross-agent consistency, since delayed and inconsistent views of the environment can lead to unsafe actions. 
+
+C. XR and Holographic Telepresence 
+
+XR and holographic telepresence provide an embodied use case in which users interact with remote and virtual environments through tightly coupled visual, motion, and haptic feedback [15]. These systems rely on split rendering, where user devices capture motion and scene context while edge servers perform computationally intensive rendering and reconstruction. The main PCA bottleneck is the joint tradeoff among uplink sensing rate, edge compute load, and motion-to-photon latency. In this setting, embodied AI benefits from semantic scene representation, adaptive rendering, and edge intelligence to sustain immersion while avoiding excessive communication and computation overhead. 
+
+D. Smart Factory and Industrial Robotics 
+
+Smart factories and industrial robotics represent a highly practical embodied AI scenario in which robots, automated guided vehicles, sensors, and control systems must coordinate in real time [11]. Industrial robots continuously sense their environment, transmit task-relevant information for planning and control, and receive actuation commands over wireless links. The dominant challenge is deterministic operation under strict latency and reliability constraints. Unlike best-effort communication services, industrial embodied AI requires sta-ble and predictable loop behavior, which makes this use case relevant for task-aware scheduling, edge-assisted control, and multi-agent coordination. 
+
+E. Digital Twins and Predictive Network Control 
+
+Digital twins provide virtual replicas of physical agents, environments, and network states that are maintained to sup-port predictive orchestration and control [4]. In embodied AI-native 6G systems, digital twins can anticipate future sensing, communication, and computing demands. Therefore, it can enable proactive resource allocation, safer policy testing, and predictive control. Their importance lies in their ability to extend the PCA loop beyond reactive operation toward antic-ipatory operation, where future system states are considered before physical actions are executed. VI. A C ASE STUDY 
+
+To illustrate the value of embodied AI-native 6G design, we consider a multi-robot wireless system in which embodied agents continuously sense their environment and decide how much data to process locally and offload to nearby edge servers. The key challenge is that sensing, communication, and computation are tightly coupled, i.e, allocating more power to sensing can improve task accuracy, but it also increases energy consumption and communication burden; offloading more data can reduce local processing delay, but may create uplink congestion and server overload. As a result, effective system operation requires joint decision-making across sens-ing, transmission, and edge computing. 
+
+A. System Setup and Learning-Based Orchestration 
+
+We study a network with multiple robots and edge-assisted access points, where each robot acts as an embodied AI agent generating visual and LiDAR data under limited energy, wire-less, and computing resources. Each agent dynamically selects its sensing level, transmission strategy, and offloading ratio according to local communication conditions, task require-ments, and available edge resources. Because the decisions of different robots are coupled through shared spectrum and edge capacity, the problem is naturally interactive and time-varying. To capture this behavior, we adopt a multi-agent DRL framework based on multi-agent proximal policy optimization (MAPPO), where robots learn coordinated policies for sensing, offloading, and resource usage under dynamic network condi-tions. The learning objective is to maximize a system utility that jointly reflects task accuracy, latency, energy efficiency, and resource constraints. Our objective is not to advocate a specific algorithm, but to demonstrate that embodied AI-native wireless systems benefit from joint, adaptive control of sensing, communication, and computation rather than isolated optimization of any single component. 
+
+B. Numerical Insights 
+
+We compare the MAPPO-based orchestration strategy with representative multi-agent learning baselines and ablation vari-ants under a multi-robot edge network setting, where Fig. 4 summarizes the main results. First, Fig. 4(a) shows that learning-based joint orchestration achieves faster and more stable convergence than benchmark methods, indicating that coordinated sensing and offloading decisions are important in shared wireless-edge environments. Second, Fig. 4(b) shows that as sensing task size increases, system utility degrades for all methods because larger tasks impose heavier communication and computation loads. How-ever, joint orchestration remains more robust, highlighting the importance of adapting sensing and offloading decisions to task demand. Third, Fig. 4(c) shows that increasing the number of robots gradually reduces system utility due to stronger contention for wireless and computing resources, while increasing the number of edge servers improves performance by relieving both communication and processing bottlenecks. Finally, Fig. 4(d) highlights a key embodied-AI tradeoff, i.e., neither minimal sensing nor excessive offloading is desirable. Instead, the best performance is achieved in an intermediate operating region that balances sensing quality, transmission burden, and edge computing load. This case study reinforces the vision of embodied AI-native 6G systems, which should be orchestrated as closed-loop PCA systems, where sensing, communication, and computation are jointly managed according to task demands and resource dynamics. VII. O PEN CHALLENGES AND FUTURE DIRECTIONS 
+
+Although embodied AI-native 6G offers a compelling vi-sion, realizing it in practice remains challenging. Unlike conventional communication systems, failures in embodied AI 6This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. (a) System utility vs. episode. (b) System utility vs. sensing data span. (c) System utility vs. number of robots 𝐾. (d) Sensing power ratio 𝛼 vs. offloading ratio 𝛽. 
+
+Fig. 4. Illustrative numerical results for the multi-robot embodied AI case study. The results show the benefits of jointly optimizing sensing, communication, and computation under dynamic resource constraints. TABLE II SUMMARY OF OPEN CHALLENGES AND FUTURE RESEARCH DIRECTIONS FOR EMBODIED AI-N ATIVE 6G N ETWORKS                   
+
+> Open Challenge Key Issues Future Directions Relevant 6G Enablers
+> Fragmented closed-loop ar-chitectures Pipeline-based designs, cross-layer coupling, feedback delay, mobility dynamics Joint perception–communication–control design, cross-layer optimization, closed-loop learning ISCC, AI-native air interface, AI-native orchestration Multimodal intelligence un-der edge constraints High-dimensional multimodal data, latency constraints, energy limits, model complexity Split inference, model compression, edge–cloud co-inference, resource-aware learning Edge intelligence, split com-puting, semantic communica-tion Simulation, benchmarking, and validation gaps Lack of unified simulators, weak sim-to-real transfer, inconsistent metrics Digital twin platforms, unified benchmarks, task-aware KPIs, cross-domain simulation Digital twins, integrated sim-ulation Trust, safety, and security Unsafe actuation risks, adversarial inputs, RF spoofing, sensor attacks Explainable AI, robust learning, secure federated learning, human-in-the-loop control Secure edge AI, trustworthy learning Deployment and economic viability Infrastructure cost, coverage limitations, het-erogeneous deployments Hybrid local–edge–cloud intelligence, incremental deployment, cost-aware design Hybrid edge architectures Standardization and gover-nance Lack of semantic interfaces, interoperability issues, privacy, accountability Semantic protocol standards, auditability, privacy-preserving learning, governance frameworks AI-native standards, semantic interoperability Toward embodied intelli-gent wireless systems Static learning models, limited adaptation, weak environment interaction Continual learning, active sensing, self-evolving networks, embodied network intelligence Continual learning, active sensing
+
+networks can propagate into unsafe physical actions, making latency, reliability, and inference errors safety-critical rather than merely performance-related concerns. Table II summa-rizes the main open challenges and corresponding research directions. 
+
+A. From Conceptual Vision to Robust PCA Loop Architectures 
+
+Current embodied AI prototypes remain far from the fully integrated PCA systems envisioned for 6G. Most existing implementations still consist of loosely coupled modules for perception, communication, and control, connected through fragile interfaces that can break under mobility, interference, and dynamic environmental changes. While such modular designs are useful for proof-of-concept demonstrations, they do not provide the robustness required for real-world embodied AI operation. Therefore, a major research challenge is to move from pipeline-based designs to jointly optimized architectures in which sensing, communication, inference, and actuation co-evolve in a closed loop [14]. 
+
+B. Multimodal Intelligence Under Edge Constraints 
+
+Embodied AI agents rely on rich multimodal inputs, i.e., vision, LiDAR, radar, inertial sensing, localization signals, and wireless sensing features. Fusing these modalities in real time is difficult because embodied platforms operate under tight latency, energy, and hardware constraints. Moreover, many current models are large, data-hungry, and trained in relatively curated environments, whereas deployment settings are noisy, dynamic, and often safety-critical. This creates a tension between model capability and deployability, i.e., lightweight models sacrifice perception quality, while cloud-based intel-ligence introduces delays that destabilize control. Therefore, future work should focus on adaptive split inference, edge-cloud co-inference, and resource-aware multimodal learning that explicitly accounts for communication and control con-straints [6], [13]. 
+
+C. Simulation, Benchmarking, and Validation Gaps 
+
+Progress in embodied AI-native 6G is also hindered by the lack of realistic and unified evaluation environments. Existing tools rarely combine wireless channel modeling, network protocols, physical dynamics, human interaction, and edge intelligence within a single experimental framework. As a result, simulation-to-real transfer remains weak, especially in rare and safety-critical operating conditions. In addition, there is still no widely accepted benchmark suite that jointly evaluates task accuracy, communication reliability, latency, energy consumption, and safety. This gap makes system-level comparison difficult and slows down reproducible research. Thus, addressing it will require unified digital twin-based platforms, cross-domain simulators, and evaluation metrics tailored to PCA-driven embodied systems [4]. 7This work has been submitted to the IEEE Communication Magazine for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. 
+
+D. Trust, Safety, and Security in Physical AI Systems 
+
+Embodied AI systems operate directly on the physical world, so failures can cause material damage, unsafe actuation, and harm to human users. Errors in perception, communica-tion, and control can propagate through the PCA loop and result in unstable or dangerous behavior. Moreover, the close integration of sensing, communication, and intelligence en-larges the attack surface, i.e., adversarial sensing inputs, GPS spoofing, RF manipulation, and attacks on distributed learning updates. Therefore, trustworthy embodied AI requires more than high average performance; it demands interpretability, robustness, fail-safe behavior, and secure coordination. Future work should emphasize explainable models, adversarially ro-bust learning, secure federated adaptation, and human-in-the-loop supervision for safety-critical applications. 
+
+E. Deployment Realities, Standardization, and Governance 
+
+A practical challenge is that many embodied AI use cases will emerge in environments where full 6G capabilities are either unavailable or economically difficult to justify. Industrial automation, healthcare, logistics, and campus-scale robotics depend more on local intelligence and private edge infras-tructure than on wide-area 6G coverage. This suggests that embodied AI-native 6G should be pursued through hybrid deployment models that combine on-device intelligence, local edge processing, and opportunistic wide-area connectivity. Similarly, broader deployment will require standardization of semantic interfaces, AI-native control hooks, lifecycle man-agement of deployed intelligence, privacy-preserving learning, and auditability mechanisms [5]. Governance and societal ac-ceptance will depend not only on technical capability, but also on transparency, accountability, and clear responsibility when embodied agents interact with humans in real environments. 
+
+F. Toward Truly Embodied Intelligent Wireless Systems 
+
+A longer-term research challenge is to move beyond AI-assisted networking toward truly embodied AI wireless sys-tems. Current approaches rely heavily on static models and limited adaptation, whereas embodied AI fundamentally re-quires continual learning, environmental interaction, and co-evolution with the physical world. Therefore, future 6G sys-tems should support continual adaptation, active sensing, and self-improving control loops that learn from ongoing interac-tion rather than from offline training alone [6]. Bridging this gap will be essential for transforming wireless networks from intelligent communication platforms into active participants in embodied physical intelligence. VIII. C ONCLUSION 
+
+We presented embodied AI vision, which requires a funda-mental shift in the design of future wireless systems. Rather than treating the network as a high-performance data trans-port platform, embodied AI within 6G must be built as a closed-loop infrastructure in which sensing, communication, computation, and control are jointly organized around PCA interactions. The network performance is no longer measured only by throughput and bit reliability, but by its impact on task execution, control stability, and physical safety. To support this vision, we presented a system-level PCA architecture, discussed the major 6G enablers that support embodied AI, highlighted representative use cases, and outlined key open research challenges. Future 6G systems must evolve from intelligent communication platforms into active enablers of embodied physical intelligence. Realizing this vision will require advances not only in communication technology, but also in cross-domain orchestration, trustworthy intelligence, evaluation frameworks, and deployment-ready architectures. Therefore, embodied AI is poised to become a defining driver of 6G and beyond. REFERENCES [1] X. Wang, F. Zhu, Z. Yang, C. Huang, X. Chen, Z. Zhang, S. Muhaidat, and M. Debbah, “Bridging physical and digital worlds: Embodied large AI for future wireless systems,” arXiv preprint arXiv:2506.24009 , June 2025. [2] T. M. Getu, G. Kaddoum, and M. Bennis, “A survey on goal-oriented semantic communication: Techniques, challenges, and future directions,”                              
+
+> IEEE Access , vol. 12, pp. 51 223–51 274, March 2024. [3] A. Li, S. Wu, S. Meng, R. Lu, S. Sun, and Q. Zhang, “Toward goal-oriented semantic communications: New metrics, framework, and open challenges,” IEEE Wireless Communications , vol. 31, no. 5, pp. 238– 245, July 2024. [4] S. Faye, M. Camelo, J.-S. Sottet, C. Sommer, M. Franke, J. Baudouin, G. Castellanos, R. Decorme, M. P. Fanti, R. Fuladi et al. , “Integrating network digital twinning into future AI-based 6G systems: The 6G-twin vision,” in 2024 Joint European conference on networks and communi-cations & 6G summit (EuCNC/6G Summit) .Antwerp, Belgium: IEEE, July 2024, pp. 883–888. [5] IEEE Standards Association, “IEEE P1948.1: Standard Framework for the Integration of Artificial Intelligence Applications in 5G and 6G Mobile Networks,” https://standards.ieee.org/ieee/1948.1/11667/, June 2024. [6] H. Liang, Y. Diao, Y. Wu, F. Zhou, and Q. Wu, “Synergetic empow-erment: Wireless communications meets embodied intelligence,” arXiv preprint arXiv:2509.10481 , 2025. [7] Y. Liu, Y. He, Y. Lin, and L. Tang, “Toward native artificial intelligence in 6g,” in 2022 IEEE International Symposium on Broadband Multi-media Systems and Broadcasting (BMSB) .Bilbao, Spain: IEEE, July 2022, pp. 1–6. [8] J. Duan, S. Yu, H. L. Tan, H. Zhu, and C. Tan, “A survey of embodied ai: From simulators to research tasks,” IEEE Transactions on Emerging Topics in Computational Intelligence , vol. 6, no. 2, pp. 230–244, January 2022. [9] R. Pfeifer and J. Bongard, How the body shapes the way we think: A new view of intelligence .MIT press, 2006. [10] X. Long, Q. Zhao, K. Zhang, Z. Zhang, D. Wang, Y. Liu, Z. Shu, Y. Lu, S. Wang, X. Wei et al. , “A survey: Learning embodied intel-ligence from physical simulators and world models,” arXiv preprint arXiv:2507.00917 , 2025. [11] A. Aijaz and M. Sooriyabandara, “The tactile internet for industries: A review,” Proceedings of the IEEE , vol. 107, no. 2, pp. 414–435, November 2018. [12] C. Wei, G. Wu, and M. J. Barth, “Cooperative perception for automated driving: A survey of algorithms, applications, and future directions,”
+> Proceedings of the IEEE , pp. 1–27, October 2025. [13] M. Satyanarayanan, “The emergence of edge computing,” Computer ,vol. 50, no. 1, pp. 30–39, Junary 2017. [14] Z. Li, Z. Gao, X. Liu, Z. Wang, X. Zhou, L. Liu, Y. Wu, W. Feng, and Y. Huang, “Large model enabled embodied intelligence for 6G integrated perception, communication, and computation network,” arXiv preprint arXiv:2512.15109 , Dec. 2025. [15] E. Stafidas and F. Foukalas, “A survey on enabling XR services in beyond 5G mobile networks,” IEEE Access , vol. 12, pp. 59 170–59 197, April 2024.
+
+8

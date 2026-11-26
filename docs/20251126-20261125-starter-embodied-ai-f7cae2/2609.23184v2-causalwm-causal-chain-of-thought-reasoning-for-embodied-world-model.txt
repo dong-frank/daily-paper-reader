@@ -1,0 +1,2549 @@
+CausalWM: Causal Chain-of-Thought Reasoning
+for Embodied World Model
+Ziming Xu1,†, Shuang Liang1,2,†,‡, Ruobing Han1, Ziqiao Xi1, Mingxing Rao1,3,‡, Kun Zhou1,*,
+Zijun Zhang1, Yuchen Yan1, Yufan Wei1,2,‡, Junbo Huang1, Yifei Shao1, Fang Nan1,2,‡,
+Biwei Huang1
+1 Aether AI, 2 University of California, San Diego, 3 Vanderbilt University
+*Corresponding author and project leader; †Equal contribution; ‡Work done during internship at Aether AI
+Embodied world models learn to predict future physical dynamics from visual observations and control
+signals, where physical knowledge is implicitly entangled within latent representations. We introduce
+CausalWM, a 16B embodied world model that performs explicit causal chain-of-thought reasoning
+before future video prediction. CausalWM organizes useful variables into a reasoning trajectory,
+allowing the model to progressively capture causal dependencies underlying physical evolution. To
+train CausalWM, we collect 31K hours embodied data and develop a three-stage paradigm consisting of
+large-scale video pre-training, causal CoT mid-training, and multi-objective RL post-training. Despite
+using only a limited set of supervised CoT variables, CausalWM exhibits emergent in-context learning
+capabilities, enabling contextual visual feature guidance and efficient few-step generation. CausalWM
+achieves state-of-the-art performance across language-conditioned, action-conditioned, single-view
+and multi-view benchmarks, including Top-1 performance on TriWorldBench leaderboard.
+Correspondence: Kun Zhou (franciskunzhou@gmail.com)
+Code: github.com/AetherLabsAI/CausalWM
+Model Weights: huggingface.co/AetherLabs-AI/CausalWM
+Website: CausalWM
+(a)  Future prediction with and without causal CoT
+(b)  Benchmark performance
+Without explicit CoT
+Observed scene
+Future RGB
+CausalWM
+Observed scene
+Motion 
+Geometry
+Future RGB
+Instruction: “Place the red cube in the blue tray.”
+TriWorldBench
+TWB-Score
+65.39
+65.54
+65.66
+66.04
+65.00
+65.40
+65.80
+66.20
+WoVR
+Plus
+BWM
+dream4actCausalWM
+CausalWM: 66.04, ranked 1st
+Official leaderboard, Sep. 11, 2026
+PAI-Bench
+Robot domain (RO)
+···
+80.0
+82.0
+84.0
+86.0
+88.0
+90.0
+81.7
+Wan2.2-
+I2V-A14B
+86.9
+Veo 3
+89.7
+Cosmos3
+Super
+89.9
+CausalWM
+CausalWM: 89.9, ranked 1st
+Qwen3-VL-235B-A22B judge
+Figure 1. (a) Comparison of direct future video prediction and our CausalWM with an explicit chain of thought
+consisting of motion, geometry, and any useful representations. (b) CausalWM ranks 1st on action-conditioned
+multi-view TriWorldBench [74] as of Sep. 11, 2026, and reaches state-of-the-art performance on language-
+conditioned single-view PAI-Bench [100] under the Qwen3-VL judge.
+1
+arXiv:2609.23184v2  [cs.CV]  22 Sep 2026
+
+
+CausalWM
+2
+1
+Introduction
+Understanding and predicting how the physical world evolves is a fundamental capability for
+embodied intelligence. Recent embodied world models have shown promising progress in forecasting
+future visual observations conditioned on language instructions or low-level actions [1, 3, 21, 55, 58,
+90, 94]. By pre-training on large-scale video data, embodied world models can capture rich visual
+dynamics and provide a predictive interface for downstream applications such as action simulation,
+robot control and planning [21, 25, 42, 47, 48, 92]. Typically, existing embodied world models aim
+to learn a state transition function that maps the current visual context and control signal to future
+observations, allowing the model to implicitly acquire physical knowledge and action-conditioned
+dynamics from data [3, 21, 35, 55, 58, 84, 94, 102].
+However, such physical knowledge is often entangled within latent model representations during
+future video prediction. Thus, it is unclear whether key causal variables have been faithfully captured
+by the model or simply bypassed through shortcut correlations [22, 39, 56, 65, 82, 87]. This issue
+becomes more pronounced as the prediction horizon grows or the scene becomes more complex [36,
+88]. In contrast, real-world physical evolution is inherently structured by a sequence of causally
+dependent changes (e.g., objects move before contact, contacts induce motion change) [5, 12, 49,
+68, 80, 93]. These variables naturally form a causal graph to capture not only what future state may
+occur, but also how that state emerges from the underlying physical dynamics.
+Learning such causal structures is crucial for embodied world models, as they provide a foundation
+for understanding the physical world. A key challenge is to capture the causal dependencies among
+useful variables involved in physical dynamics. Chain-of-thought (CoT) reasoning offers a natural
+perspective for addressing this problem [69, 80]. In language models, CoT improves complex problem
+solving by decomposing a difficult prediction into a sequence of intermediate reasoning steps [81, 99],
+then progressively derives the final prediction. We argue that CoT is particularly suitable for embodied
+world modeling, where physical environments contain a rich set of useful variables, e.g., optical flow,
+object trajectories [11, 19, 103]. These variables explicitly characterize complementary aspects of
+physical evolution that are hidden in raw visual observations, providing natural building blocks for
+modeling causal relationships in physical simulation.
+Motivated by this observation, we introduce CausalWM, a 16B embodied world model that
+performs causal chain-of-thought reasoning before predicting future visual observations. Concretely,
+CausalWM organizes useful physical variables into an explicit reasoning trajectory that describes
+how the current physical state evolves toward the future. Each step in the causal CoT captures a
+meaningful intermediate transition, enabling the model to progressively reason from the current
+observation and control signal to the resulting future state. In this way, future prediction becomes
+a structured process in which intermediate physical changes connect the initial cause to the final
+visual consequence. Moreover, progressively predicting these intermediate variables provides auxiliary
+supervision that encourages the model to better capture the intrinsic causal structure underlying
+physical dynamics.
+To build CausalWM, we collect 31K hours of embodied data from diverse sources and develop a
+three-stage training paradigm. We first conduct large-scale pre-training to learn pixel-level generation
+of embodied videos and establish a strong visual dynamics prior. We then perform mid-training with
+causal CoT reasoning, where we select a small set of variables and organize them from simple to
+complex into an explicit reasoning trajectory. Finally, we apply post-training with multi-objective
+
+
+CausalWM
+3
+reinforcement learning, using verifiable rewards computed from the final predicted videos to further
+optimize physical consistency and generation quality.
+Notably, although the CoT is constructed from only a limited set of variables, the resulting
+reasoning capability enables CausalWM to causally attend to a broader range of in-context features.
+This emergent in-context learning capability further gives rise to new model behaviors, including
+in-context visual feature guidance and fast video generation with extremely few denoising steps.
+Benefiting from these capabilities, CausalWM achieves Top-1 performance on TriWorldBench and
+reaches state-of-the-art performance on the robot domain of PAI-Bench.
+We summarize our contributions as follows:
+• We introduce CausalWM, a new embodied world model that formulates future prediction
+as causal chain-of-thought reasoning, explicitly organizing useful variables into intermediate
+reasoning steps to better capture the causal structure.
+• We develop a three-stage training paradigm built on 20K hours of diverse embodied data,
+consisting of large-scale pre-training, causal CoT mid-training, and multi-objective RLVR for
+post-training.
+• CausalWM exhibits strong emergent in-context reasoning capabilities beyond the explicitly
+supervised CoT variables, enabling in-context visual feature guidance and efficient few-step
+video generation.
+• CausalWM achieves state-of-the-art performance on language-conditioned, action-conditioned,
+single-view and multi-view embodied world model benchmarks, including Top-1 results on
+TriWorldBench leaderboard.
+2
+Preliminary
+We formulate embodied world model and chain-of-thought reasoning for future prediction.
+Embodied World Model.
+An embodied world model aims to simulate how the physical world
+evolves under external controls, providing a predictive model of future visual dynamics for embodied
+planning, control, and decision making [30]. Given the current visual observation, or a history of past
+observations, the model predicts how the scene will evolve when following a specified control signal.
+To support different downstream requirements, we consider two common forms of control: language
+control, which specifies a desired behavior or semantic instruction, and action control, which directly
+specifies low-level physical actions [90]. Concretely, let 𝒐1:𝑡denote the observed visual history up to
+time 𝑡, and 𝒄denote the corresponding control signal, either a language instruction 𝒍or an action
+sequence 𝒂𝑡:𝑡+𝐻−1. An embodied world model parameterized by 𝜃aims to predict the future visual
+dynamics over a horizon of 𝐻steps:
+𝑝𝜃(𝒐𝑡+1:𝑡+𝐻| 𝒐1:𝑡, 𝒄) ,
+𝒄∈{𝒍, 𝒂𝑡:𝑡+𝐻−1}.
+(1)
+Chain-of-thought Reasoning.
+Chain-of-thought (CoT) reasoning decomposes a complex prediction
+problem into a sequence of intermediate reasoning steps before producing the final output. By explicitly
+modeling these intermediate variables, CoT provides additional structure for capturing multi-step
+
+
+CausalWM
+4
+dependencies. Formally, given an input 𝒙and target output 𝒚, CoT introduces an intermediate
+reasoning sequence 𝒓= (𝑟1, 𝑟2, . . . , 𝑟𝐾) and factorizes the joint prediction as
+𝑝𝜃(𝒚, 𝒓| 𝒙) =
+" 𝐾
+Ö
+𝑘=1
+𝑝𝜃(𝑟𝑘| 𝒙, 𝑟<𝑘)
+#
+𝑝𝜃(𝒚| 𝒙, 𝒓),
+This formulation allows the final prediction to be progressively derived through a structured
+reasoning trajectory. In embodied world modeling, various intermediate physical variables, such as
+optical flow and depth, have been widely exploited to improve the modeling of scene dynamics [19, 97].
+These variables capture complementary aspects of physical change that are often implicit in raw visual
+observations. In this work, we incorporate such informative variables as explicit chain-of-thought
+reasoning steps, enabling the world model to reason through physically meaningful intermediate
+transitions before generating the future visual state.
+3
+Data
+3.1
+Data Collection
+We assemble a broad collection of interaction/manipulation videos spanning human egocentric
+activity, real-robot demonstrations, and simulated manipulation. Our current inventory covers 20
+source families and approximately 31,000 hours before preprocessing. Table 1 summarizes the details.
+Selected subsets or constituent datasets are used for some sources.
+Human Egocentric Videos.
+Egocentric-10K [2] contributes 192,504 videos totaling 9,980.3 hours,
+providing the largest individual source in the inventory before filtering. Ego4D [24], EgoDex [34],
+EPIC-Kitchens [13], and H2O [45] complement this scale with daily activities, dexterous manipulation,
+tool use, and hand-object interaction. EgoVerse [62] provides both human egocentric videos, and
+also robot demonstrations of similar bimanual manipulations.
+Real Robot Videos.
+AgiBot-World Beta [8] provides substantial robot interaction coverage, comple-
+mented by AgiBot-World 2026 [70], Galaxea [37], RoboCOIN [86], RoboMIND [85], DROID [40],
+RT-1 [7], BridgeData V2 [75], selected constituent OXE datasets [60], Humanoid-Everyday [96],
+and RoVid-X [14]. These sources span single-arm, bimanual, mobile-manipulation, and humanoid
+platforms, with varied end effectors and camera placements, and contain demonstrations with varying
+arm geometry, workspace layout, and execution patterns.
+Simulation Data.
+Simulation data complements real-world data by supplying combinations of
+embodiment, objects, trajectories and scenes that are costly or hard to collect, while retaining explicit
+embodiment structure, textual and numerical annotations. InternData-A1 [73], RoboCasa365 [57],
+RoboTwin 2.0 [10], and the digital-twin data accompanying AgiBot-World 2026 [70] cover diverse
+tasks, object arrangements, scenes, and embodiments. InternData-A1 includes Franka, Lift-2, Split
+ALOHA, and Genie-1. RoboTwin 2.0 further covers ALOHA AgileX, ARX X5, Franka, and UR5.
+3.2
+Data Processing
+For data processing, we first filter out low-quality samples based on abnormal duration, undesirable
+motion patterns, and poor action quality, and then perform temporal segmentation and re-captioning
+
+
+CausalWM
+5
+Dataset
+Source (h)
+Retained (h)
+Embodiment
+Views
+Ego4D [24]
+3,795.9
+798.5
+Human hands
+Ego
+Egocentric-10K [2]
+9,980.3
+6,878.2
+Ego
+EgoDex [34]
+829.4
+513.4
+Ego
+EPIC-Kitchens [13]
+69.4
+16.4
+Ego
+H2O [45]
+1.1
+0.4
+Ego + ext.
+. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+BridgeData V2 [75]
+87.0
+59.0
+Single-arm
+Ext. + wrist
+DROID [40]
+273.1
+189.4
+Ext. + wrist
+OXE [60]
+373.6
+336.5
+Mixed
+RoboCasa365 [57]
+1,666.3
+1,502.9
+Ext. + wrist
+RT-1 [7]
+350.6
+247.5
+Ego
+. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+AgiBot-World 2026 [70]
+284.2
+220.9
+Dual-arm
+Ego + wrist
+AgiBot-World Beta [8]
+2,245.8
+2,022.1
+Ego + wrist
+Galaxea [37]
+540.9
+485.9
+Ego + wrist
+Humanoid-Everyday [96]
+31.8
+28.5
+Ego
+RoboCOIN [86]
+489.0
+488.0
+Mixed
+RoboTwin 2.0 [10]
+162.5
+113.8
+Ext. + wrist
+. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+InternData-A1 [73]
+3,071.1
+1,507.6
+Single- and dual-arm
+Mixed
+RoboMIND [85]
+329.3
+150.5
+Mixed
+RoVid-X [14]
+5,473
+4,004.6
+Mixed
+. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+EgoVerse [62]
+1,176.6
+352.2
+Human hands + robot arms
+Mixed
+Total
+31,230.8
+19,916.2 20 sources
+Table 1. Source hours, retained hours, and domains of our collected video data pool. Hours refer to the
+collected input pool and prepared clips, respectively, with synchronized views of the same trajectory counted
+only once. Selected subsets or constituent datasets are used for some sources.
+DROID: the DreamZero-DROID release [92].
+to standardize instruction granularity. Figure 2 summarizes the composition of our data mixture and
+the overall data processing pipeline.
+Length-based Filtering.
+We filter candidate clips according to their temporal validity and usable
+duration. Frame rate, frame count, timestamps, and interval length are jointly checked to reject
+corrupt media, invalid segments, clips with insufficient frames, or intervals that are too short for
+the required temporal sampling. Overly long recordings are either discarded or split into shorter
+candidates depending on the source. These constraints are adapted to the native frame rate of each
+dataset so that valid low-frame-rate robot demonstrations are preserved.
+Motion-based Filtering.
+We use optical-flow statistics to filter clips with undesirable motion patterns.
+Excessive flow often indicates head turns, camera shake, or large ego-motion, while extremely low
+motion can correspond to frozen or highly repetitive frames. We therefore apply source-specific motion
+thresholds according to camera characteristics and recording quality. Noisy egocentric datasets such
+as Egocentric-10K receive stronger filtering, while cleaner demonstrations such as EgoDex use lighter
+thresholds and stable-camera robot datasets may bypass this stage. For Egocentric-10K, this procedure
+removes the highest-flow 30% of 8,952,263 candidate clips, retaining 6,266,584 intervals that yield
+
+
+CausalWM
+6
+(a)  Source datasets & embodiments
+20 quantified dataset families, ~31,000 source hours
+Human
+Egocentric-10K
+32.0%
+Multiple
+embodiments
+RoVid-X
+17.5%
+Single-/dual-arm InternData-A1
+9.8%
+Dual-arm
+Grippers / hands
+AgiBot-World
+Beta 7.2%
+Human
+Ego4D 12.2%
+Human / robot
+EgoVerse 3.8%
+Human
+EgoDex 2.7%
+Galaxea 1.7%
+R1 Lite
+RoboCOIN 1.6%
+Dual-arm grippers
+RoboCasa365 5.3%
+Panda Omron
+OXE 1.2%
+Franka / Google / xArm / …
+RT-1 1.1%
+Everyday Robot
+AgiBot 2026 0.9%
+AgiBot G2
+DROID 0.9%
+Franka Panda
+RoboTwin 0.5%
+ALOHA / ARX / Franka / UR5
+RoboMIND 1.1%
+Single-/dual-arm
+EPIC-Kitchens 0.2%
+Human
+BridgeData 0.3%
+WidowX
+Humanoid-Everyday 0.1%
+Humanoid
+H2O <0.1%
+Human
+Inner ring: datasets  ·  Outer ring: embodiments
+(b)  Data processing pipeline
+Source
+pool
+Length-based
+Filtering
+Motion-based
+Filtering
+Action Quality
+Checking
+Event-level
+Segmentation
+and Recaption
+Multi-source
+interaction videos
+Invalid media
+FPS / frame count
+duration / decoding
+Unstable motion
+Optical-flow extremes
+Head turns / frozen frames
+Thresholds vary by source
+Unclear interaction
+Actor absent in first frame
+Non-manipulation clips
+Event–caption pool
+Reuse or split events
+Clean or generate captions
+Schematic routing
+Figure 2. Data collection and preprocessing pipeline. (a) Composition of the current source pool, with
+dataset families in the inner ring and their embodiments in the outer ring. Details are given in Table 1. (b)
+Preprocessing pipeline for filtering, checking and event-level reconstruction. Flow widths are schematic.
+approximately 6,878.2 hours of prepared clips.
+Action Quality Checking.
+We verify whether each clip contains a valid and task-relevant physical
+interaction. The initial frames are checked for recognizable hands, arms, grippers, or other relevant
+end effectors, and clips without an identifiable actor are removed. We further inspect task labels
+and instructions to retain manipulation-related activities while excluding clips dominated by non-
+interactive or irrelevant behaviors.
+Original task label
+“Heat Sandwich.”
+125.2 s source episode. Excerpt shown: 0.0–52.7 s.
+open microwave
+load sandwich
+close door
+0.0 s
+16.8 s
+39.3 s
+52.7 s
+0.0 s
+8.4 s
+16.8 s
+29.6 s
+39.3 s
+48.4 s
+52.7 s
+Open the microwave door
+with the right gripper.
+Place the plate holding
+the sandwich inside the microwave
+with the right gripper.
+Close the microwave door
+with the left gripper.
+Segmentation
+Recaption
+Figure 3. Event-level video segmentation and caption cleaning. An example from RoboCOIN [86] with the
+raw instruction “Heat Sandwich.” is segmented into three contiguous events, and assigned with new captions.
+
+
+CausalWM
+7
+Event-level Segmentation and Recaption.
+To align the temporal scope of each video clip with the
+granularity of its instruction, we further segment accepted videos into contiguous event-level clips and
+standardize their captions. This reduces ambiguity from long episodes containing multiple actions
+and provides cleaner supervision for learning action-conditioned dynamics. When reliable native
+step annotations or captions are available, we reuse them after normalization into concise, verb-led
+imperative descriptions without unnecessary environmental details. For sources without suitable
+annotations, we segment videos using available temporal labels and interaction cues, with VLM
+assistance when necessary, and generate a cleaned caption for each resulting interval. As illustrated in
+Figure 3, each caption focuses on a single event, specifying the manipulated object and its destination
+when applicable while maintaining consistent references to the embodiment and objects. LLMs
+are used to remove placeholder tokens and correct obvious wording errors without changing the
+underlying action semantics, while VLMs generate concise action descriptions for sources lacking
+usable captions.
+Figure 4. Overview of CausalWM. It supports either language or robot action conditions, and can performs
+causal chain-of-thought reasoning by sequentially predicting the optical flow, pointmaps, and finally the future
+RGB video. A causal attention mask is to ensure the undirectional conditional information flow, and all tasks
+reuse the diffusion Transformer. After learning the causal CoT ability, CausalWM can efficiently learn flexible
+control guidance through in-context features.
+4
+Model
+We first introduce the model architecture of our CausalWM, and then multi-stage training for
+learning to perform causal chain-of-thought reasoning for embodied world modeling. Figure 4
+illustrates the overviews of our CausalWM.
+4.1
+Model Architecture
+Our CausalWM is built on the diffusion Transformer architecture that supports learning in-context
+conditions. During inference, it can perform stage-wise denoising for chain-of-thought reasoning.
+
+
+CausalWM
+8
+4.1.1
+Unified Diffusion Transformer for In-context Conditioning
+Our world model is built on a Diffusion Transformer (DiT) backbone designed to support diverse
+control signals through a unified in-context conditioning interface. Given an observed video clip 𝒐1:𝑇,
+a spatio-temporal VAE encoder first maps the visual observations into latent frames 𝒛1:𝑇. Starting
+from noisy future latents, the DiT performs iterative denoising to generate the future latent frames,
+which can be decoded to pixels by the VAE decoder. Following common practice in flow-matching
+models [16, 46, 63], we bias the training timestep distribution toward the high-noise regime: 𝑡is
+drawn from a logit-normal distribution 𝑡= 𝜎(𝜇+ 𝜖), 𝜖∼N (0, 1), where the shift 𝜇grows linearly
+with the number of latent tokens, and the samples are rescaled to cover [0, 1]; with probability 0.1
+we instead sample 𝑡uniformly to retain coverage of the low-noise end. Similar to existing world
+models [3, 55, 90], our DiT supports both language and action conditioning, through cross-attention
+and adaptive layer normalization (AdaLN), respectively [61, 64, 72, 102].
+Beyond these explicit control interfaces, our backbone further supports in-context conditioning.
+Concretely, useful auxiliary features can be encoded as the observed video, then concatenated with
+the video tokens to form a unified context sequence. These context tokens are jointly processed by
+the DiT through self-attention. In this way, the model can directly use auxiliary information when
+predicting future observations:
+Ldiff = 𝔼𝜎,𝝐
+h𝒗𝜃
+ 𝒛𝜎
+𝑡+1:𝑡+𝐻
+ 𝒛1:𝑡,ˆ𝒄, 𝒄, 𝜎 −𝒗𝜎
+2
+2
+i
+,
+(2)
+where ˆ𝒄denotes the auxiliary control through in-context conditioning, 𝒄denotes the explicit
+language or action condition and 𝒗𝜎is the target denoising velocity at noise level 𝜎. This formulation
+makes the conditioning interface highly flexible: useful features can be introduced as additional
+context without modifying the backbone architecture.
+4.1.2
+Variable-by-Variable Denoising for Causal Chain-of-thought Reasoning
+Building on the unified in-context conditioning mechanism above, we further perform causal chain-
+of-thought reasoning by progressively predicting intermediate variables before generating the future
+video. Concretely, we organize multiple useful variables into an ordered reasoning sequence, where
+each variable is generated from the preceding context and subsequently reused for later prediction.
+In this way, future generation is decomposed into a sequence of physically meaningful transitions
+to gradually map the observation to future RGB frames. To enforce this causal dependency, we
+introduce a causal attention mask that blocks shortcut paths from later streams to earlier predictions.
+Attention remains bidirectional within each stream, while the causal order is strictly enforced across
+streams. This prevents information leaking and encourages the model to follow the intended reasoning
+trajectory.
+At inference, we perform variable-by-variable denoising using the same causal order. We first
+denoise the first variable conditioned on the observed video and language or action control signal.
+The completed first variables are then fixed and inserted back into the context to guide next variable
+generation. After completing the chain of thought, all are reused as in-context conditions for denoising
+the future RGB video. For example, we can first predict the optical flow for motion feature modeling,
+then pointmap for geometry feature modeling, and finally the RGB video. Such a variable-by-variable
+generation process allows intermediate predictions to progressively constrain subsequent dynamics
+and guide the model toward more physically consistent future generation.
+
+
+CausalWM
+9
+4.2
+Multi-stage Training
+To efficiently and effectively learn the causal CoT reasoning ability, we first perform large-scale
+pre-training for learning pixel-level embodied video generation, then mid-training for learning to
+perform causal chain-of-thought reasoning, finally post-training using multi-objective RL.
+4.2.1
+Stage 1: Pre-training for Pixel-level Video Generation
+The first stage establishes the basic video-generation capability of CausalWM by training it to
+predict future observations in pixel space under both language and action conditions.
+Language-conditioned video generation. Given a language instruction, we encode and inject it
+into each DiT block through cross-attention. The model is optimized with a standard flow-matching
+objective over the generated frames. To support both single-frame prediction and history-conditioned
+continuation, each training clip is randomly divided into context and future frames, with inde-
+pendently sampled noise levels. The history is occasionally kept clean to match inference-time
+conditioning and otherwise noised to improve robustness to imperfect context. We also randomly
+drop the text condition to enable classifier-free guidance [33].
+Action-conditioned video generation. Since large-scale video data contain limited and heterogeneous
+action annotations, we first infer a unified action representation directly from video. Specifically,
+we adopt CD-LAM [82], a causally debiased latent action model to encode observations into latent
+actions that primarily capture embodiment dynamics. These latent actions are injected through
+AdaLN, allowing the model to learn action-conditioned dynamics using the same large-scale video
+mixture.
+4.2.2
+Stage 2: Mid-training with Causal Chain-of-thought
+The second stage teaches CausalWM to progressively predict intermediate variables and use them
+as context for future video generation. We construct the causal CoT with three commonly used visual
+features: optical flow, which captures scene motion; depth, which describes scene geometry; and
+pointmaps, which further lift depth into 3D spatial structure. Together, these features characterize
+complementary aspects of physical evolution from motion to geometry and can all be automatically
+extracted from raw videos using off-the-shelf models, making the supervision scalable to large-scale
+unlabeled video data. We encode these intermediate features with the same frozen VAE used for RGB
+videos and arrange them as an ordered reasoning sequence before the future observation. During
+training, we randomly select the 𝑘-th variable as the prediction target: all preceding variables are
+provided, the current variable is corrupted with diffusion noise and optimized using the flow-matching
+objective, while subsequent variables are masked from the current prediction:
+LCoT = 𝔼𝑘,𝜎,𝝐
+𝒗𝜃
+
+ˆ𝒄𝜎
+𝑟𝑘
+ 𝒛1:𝑡,ˆ𝒄𝑟<𝑘, 𝒄, 𝜎
+
+−𝒗𝑟𝑘,𝜎
+
+2
+2
+
+,
+(3)
+where ˆ𝒄𝑟<𝑘contains the preceding variables in the causal chain of thought, and 𝒗𝑟𝑘,𝜎denotes the
+target denoising velocity for the 𝑘-th variable. During inference, preceding variables are removed and
+replaced by the model’s own outputs, which are generated sequentially and reused as context until
+the final future video is produced.
+
+
+CausalWM
+10
+4.2.3
+Stage 3: Post-training with Multi-objective RL
+Future video generation is inherently open-ended: multiple plausible futures may exist for the same
+context, while supervised objectives alone do not directly optimize whether a complete generation is
+physically consistent, visually coherent, and task-relevant. We therefore further post-train CausalWM
+with reinforcement learning to directly improve the quality of generated futures. Specifically, we
+adopt DiffusionNFT [98], which performs group-based policy optimization in a manner similar to
+GRPO [53, 67, 89]. For each input context, the model samples a group of candidate future videos,
+which are evaluated by a set of reward functions. We consider complementary objectives including
+physical consistency, temporal coherence, visual quality, and task completion, and aggregate them
+into a unified reward for optimization. The resulting scores are combined into one reward, normalized
+within the group, and mapped to a preference weight 𝑟∈[0, 1]. Each sampled future is re-noised to
+𝒙𝑡with the observation held clean, and the model is updated with
+L𝑅𝐿= 𝔼𝒄, 𝜋old(𝒛0|𝒄), 𝑡
+h
+𝑟
+𝒗+
+𝜃(𝒛1:𝑡, 𝒄, 𝑡) −𝒗
+2
+2 + (1 −𝑟)
+𝒗−
+𝜃(𝒛1:𝑡, 𝒄, 𝑡) −𝒗
+2
+2
+i
+,
+(4)
+𝒗+
+𝜃(𝒛1:𝑡, 𝒄, 𝑡) := (1 −𝛽) 𝒗old(𝒛1:𝑡, 𝒄, 𝑡) + 𝛽𝒗𝜃(𝒛1:𝑡, 𝒄, 𝑡),
+𝒗−
+𝜃(𝒛1:𝑡, 𝒄, 𝑡) := (1 + 𝛽) 𝒗old(𝒛1:𝑡, 𝒄, 𝑡) −𝛽𝒗𝜃(𝒛1:𝑡, 𝒄, 𝑡).
+(5)
+where 𝒗old is the model before the update, 𝒗+
+𝜃and 𝒗−
+𝜃are the implicit positive and negative branches
+as dual directions for policy optimization, and 𝛽sets how far the update may move from 𝒗old. High-
+reward futures pull the velocity toward themselves and low-reward futures push it away. Unlike
+supervised training, this RL stage allows the model to explore multiple possible reasoning trajectories
+and future outcomes rather than imitating a single target. In particular, the causal CoT can be jointly
+explored according to the quality of the final generated video, encouraging intermediate reasoning
+paths that lead to better physical dynamics and more accurate future predictions.
+4.3
+Flexible Control Guidance through Causal CoT
+Beyond improving structured physical reasoning, causal CoT also enhances the model’s ability to
+exploit in-context visual features, providing a flexible interface for adding new control signals beyond
+those used during training. Since intermediate variables are repeatedly inserted into the shared
+token sequence and reused to guide later predictions, CausalWM learns to attend to informative
+visual context in a general way. Accordingly, any control signal that can be represented as compatible
+visual representations can be introduced as an additional in-context feature without modifying the
+backbone. For example, action trajectory videos rendered by a simulator can be used to replace
+an existing intermediate stream. Through fine-tuning on few episodes, the model can then learn
+to attend to these in-context controls and generate future videos that remain consistent with the
+specified trajectories. The same way can naturally extend to other controls such as target poses,
+object tracks, or geometric constraints.
+5
+Experiments
+5.1
+Experimental Setup
+Benchmarks and Metrics.
+We evaluate CausalWM (CWM) on two public benchmarks covering
+action-conditioned multi-view prediction and language-conditioned video generation. Unless oth-
+
+
+CausalWM
+11
+erwise noted, baseline results are taken from the corresponding official leaderboards, and our
+submissions follow the official evaluation pipelines.
+TriWorldBench [74]. TriWorldBench targets action-conditioned generation for a three-camera ma-
+nipulation setup, with synchronized observations from a head camera and two wrist cameras. We
+evaluate on the full 500-episode test set spanning 50 manipulation tasks. The aggregate TWB-Score
+averages 19 metrics across six dimensions: tri-view consistency, task alignment, physical and 3D
+coherence, motion quality, temporal consistency and visual quality. We compare CWM with baselines
+that have publicly available technical reports, using the official leaderboard snapshot of Sep. 11, 2026
+(36 models); metric rankings in Table 2 are computed only among the models shown.
+PAI-Bench [100]. PAI-Bench-G is the video-generation track of PAI-Bench, containing 1,044 video–
+prompt pairs for evaluating physical-world prediction. We evaluate on its robot domain, comprising
+174 prompts with 913 binary VQA questions in total (3–14 per prompt). For each prompt we
+generate five videos with different random seeds. Each question is scored by a Qwen3-VL-235B-
+A22B-Instruct [4] judge; the Domain Score aggregates accuracy with equal weight per video and is
+reported on a 0–100 scale.
+Implementation Details.
+All models are built on the LTX-2.3-22B video transformer [27, 28] with
+a Gemma-3-12B text encoder [71], while the audio part parameters are removed. Video VAE and
+text-conditioning modules are kept frozen throughout. The VAE produces 128-channel latents with a
+temporal stride of 8 and spatial strides of 32 × 32. We use AdamW [54] with (𝛽1, 𝛽2) = (0.9, 0.999),
+weight decay 0.01 and 𝜖= 10−8, gradient clipping at a norm of 1.0, bfloat16 precision and gradient
+checkpointing. Noise levels follow the backbone’s sequence-length-dependent shifted logit-normal
+sampler with a 10% uniform mixture.
+Stage 1: Pre-training. Starting from LTX-2.3-22B, we first perform language-conditioned pre-training
+for 60,000 updates on 128 H100 GPUs using 65-frame single-view clips at 640 × 480 resolution and
+an effective batch size of 256. We sample one to eight latent history frames, keep the history clean
+with probability 0.5, and apply a caption-drop rate of 0.2. From this checkpoint, we further train an
+action-conditioned variant for 30,000 updates on 32 H200 GPUs using 32-dimensional CD-LAM [82]
+latent actions, with eight transition codes concatenated per latent frame and injected through AdaLN.
+We also train a multi-view variant for 120,000 updates on 32 H200 GPUs by horizontally concatenating
+two to four synchronized camera views and appending their order to the caption, while otherwise
+following the single-view training configuration.
+Stage 2: Causal CoT mid-training. Starting from the language-conditioned checkpoint, we train
+CausalWM for 50,000 updates on 64 H200 GPUs using 121-frame clips at 640 × 480. RGB, optical
+flow, and pointmaps use modality-specific input/output projections and AdaLN embeddings, with
+the projections initialized from the pretrained RGB branch. Each update uniformly samples one
+stage as the prediction target and provides preceding CoT variables as clean context. Optical-flow
+targets are extracted with SEA-RAFT [79], while depth and camera intrinsics are estimated with
+VGGT-Omega-1B-512 [77] and converted into normalized XYZ pointmaps; both streams are encoded
+offline with the frozen VAE and cached. For three-view action-conditioned control on TriWorldBench,
+we additionally render joint and gripper trajectories from the robot URDF using forward kinematics
+from the head and two wrist cameras, concatenate the three views, and encode them as visual
+in-context controls. Starting from the pretrained three-view action-conditioned model, we fine-tune
+
+
+CausalWM
+12
+the transformer, action bridge, and control projection for 34,000 updates, using 129-frame clips with
+one clean anchor frame, eight history frames, and 120 target frames.
+Evaluation Protocol.
+For PAI-Bench we use the single-view CoT model and generate 121-frame
+videos at 640 × 480 from a single observation and the language instruction, with flow and pointmaps
+predicted sequentially before RGB. On PAI-Bench we use 4 denoising steps per CoT stage without
+classifier-free guidance, and report the mean over five seeds per prompt. For TriWorldBench we use
+the three-view action-conditioned model and generate videos matching the length of the supplied
+action trajectory in an autoregressive manner: each 129-frame window is conditioned on nine frames
+(one episode-anchor frame and eight recent history frames) and predicts the next 120 frames at
+1920 × 480, using 30 denoising steps without classifier-free guidance.
+5.2
+Main Results
+Multi-view Action-Conditioned Embodied World Model.
+Table 2 compares CWM with eight
+baselines from the official TriWorldBench leaderboard [74]. All compared baselines have publicly
+available websites or technical reports. We select seven key metrics covering all six official evaluation
+dimensions for a compact assessment of embodied prediction. CWM achieves the highest TWB-Score
+of 66.04, exceeding the strongest baseline in the table, BWM (65.54), by 0.50 points. Among the
+compared models, CWM ranks first in VLM Consistency (averaged over I–III), VQA Consistency,
+Instruction Following, Perspective, and Image Quality, and second in Trajectory Accuracy and Subject
+Consistency. The complete leaderboard with all 19 metrics is provided in Appendix A.
+Table 2. TriWorldBench leaderboard results snapshot: Sep. 11, 2026. TWB-Score is computed by weighted
+sum of all 19 evaluation metrics, and we select 7 key measures from it. VLM Consistency averages the three
+official VLM-as-judge metrics, and Cons. denotes Consistency. We select all compared baselines that have
+official websites or technical reports. Bold and underlined scores denote first and second place, respectively.
+Model
+VLM
+Cons.
+VQA
+Cons.
+Instruction
+Following
+Perspective
+Trajectory
+Accuracy
+Subject
+Cons.
+Image
+Quality
+TWB-
+Score
+Ctrl-World [25]
+64.20
+40.90
+38.90
+45.15
+6.09
+77.05
+18.37
+38.98
+Genie Envisioner [51]
+68.15
+36.72
+20.20
+87.91
+0.84
+91.40
+19.36
+40.73
+Motus [6]
+72.82
+45.33
+52.28
+44.20
+13.77
+77.37
+16.08
+42.35
+DreamDojo [21]
+79.53
+47.82
+49.72
+59.39
+16.61
+77.37
+24.45
+51.72
+Fysiverse-Video [18]
+87.66
+63.32
+70.18
+83.86
+37.40
+83.65
+36.17
+63.62
+XiaomiAutoWM [101]
+86.88
+69.27
+66.40
+78.28
+42.85
+83.61
+33.63
+63.94
+WoVR Plus [38]
+87.52
+69.11
+70.67
+85.49
+45.27
+84.22
+36.22
+65.39
+BWM [9]
+88.12
+65.94
+73.84
+87.20
+41.97
+84.20
+38.71
+65.54
+CWM (Ours)
+88.63
+70.03
+76.78
+91.16
+42.98
+84.55
+43.24
+66.04
+Language-Conditioned Embodied World Model
+Table 3 compares CWM with baseline models on
+the robot (RO) domain of PAI-Bench-G. CWM and Cosmos3-Super [58] are evaluated locally. For
+CWM, we use rewritten versions of the original PAI-Bench-G prompts designed to better match the
+style of the pretraining captions, while Cosmos3-Super uses the same inference settings reported in
+the Cosmos 3 technical report.
+
+
+CausalWM
+13
+Consistent with the Cosmos 3 technical report, we were unable to reproduce the PAI-Bench-G
+leaderboard scores exactly. CWM achieves an RO score of 89.9, the highest among the models
+compared in Table 3, while Cosmos3-Super scores 89.7. Despite the discrepancy in absolute scores,
+the relative score comparison remains informative for assessing CWM’s performance against the
+baselines.
+Table 3. Language-conditioned generation results on the robot domain (RO) of PAI-Bench-G. Scores are
+reported on a 0–100 scale as mean of per-video Visual Question Answering (VQA) accuracy in the robot
+domain. CausalWM (CWM) and Cosmos3-Super are evaluated locally using official evaluation protocol with
+Qwen3-VL-235B-A22B-Instruct [4] as judge, while results for the other baselines are taken from the official
+leaderboard. Detailed RO subcategory scores for the two locally-evaluated models are provided in Appendix B.
+Model
+RO ↑
+Commercial Models
+Veo-3 [23]
+86.9
+Open-source Models
+LTX-Video-13B [27]
+70.1
+CogVideoX-5b-I2V [91]
+74.0
+Wan2.2-TI2V-5B [76]
+79.3
+Cosmos-Predict2.5-14B [59]
+79.9
+Wan2.1-I2V-14B-720P [76]
+80.1
+Wan2.2-I2V-A14B [76]
+81.7
+Cosmos3-Super [58]
+89.7
+CWM (Ours)
+89.9
+5.3
+Effect of Causal Chain-of-thought
+Support Extremely Few Denoising Steps.
+Causal CoT offers a space–time trade-off for future
+prediction. Here, the additional space is the token context allocated to intermediate physical variables.
+Explicit motion and geometry features provide structured conditions for later predictions, which can
+reduce the need for repeated denoising refinement. This richer context incurs additional storage and
+attention costs, but can support a smaller denoising budget. We examine the few-step behavior of
+this design by varying the number of denoising iterations while keeping the CoT structure fixed.
+We evaluate CausalWM only on the robot domain (RO) of PAI-Bench, using Qwen3-VL-235B-
+A22B-Instruct as the judge, consistent with the main results in Table 3. We progressively reduce the
+denoising budget from 20 to 1 step per generation stage. Table 4 reports the RO scores on a 0–100
+scale and generation speedups relative to 20/20/20 under otherwise fixed settings. Reducing the
+schedule from 20/20/20 to 4/4/4 increases the score from 86.54 to 88.86 while reducing generation
+time from 76.43 to 24.25 seconds, a 3.15× speedup. With only one denoising step per stage, the 1/1/1
+schedule achieves an RO score of 88.84 in 14.81 seconds, yielding a 5.16× speedup over 20/20/20.
+This score is only 0.02 points below the best observed score and 2.30 points above the 20/20/20
+schedule. These results show that CausalWM retains strong performance with a single denoising step
+per stage—three denoising steps across the complete causal chain—consistent with the intended
+space–time trade-off.
+
+
+CausalWM
+14
+Table 4. Few-step generation on the robot domain of PAI-Bench. Only the robot-domain (RO) score is
+evaluated, using Qwen3-VL-235B-A22B-Instruct as the judge. Scores are on a 0–100 scale. Each schedule
+is evaluated on 174 tasks with five random seeds per task (870 generations). The three entries specify the
+denoising budgets of the successive generation stages. Speedup is computed relative to 20/20/20.
+Denoising steps
+RO score ↑
+Speedup ↑
+20/20/20
+86.54
+1.00×
+10/10/10
+86.75
+1.74×
+8/8/8
+87.53
+2.06×
+4/4/4
+88.86
+3.15×
+2/2/2
+88.71
+4.41×
+1/1/1
+88.84
+5.16×
+Support In-context Feature Guidance.
+We illustrate the visual control interface of causal CoT with
+a TriWorldBench case (Figure 5). We convert the supplied action trajectory into synchronized control
+videos by rendering the robot’s URDF model from the head and two wrist cameras. These videos serve
+as an externally supplied intermediate stream within causal CoT, conditioning future RGB generation
+together with the initial visual observation. After fine-tuning with this representation, CausalWM
+generates three-view videos that follow the prescribed robot motion. In the illustrated sequence, the
+generated arms approach and lift the object in correspondence with the rendered trajectory, while
+the wrist views show the interaction from the moving cameras. This case illustrates how actions can
+be expressed as visual conditioning signals and incorporated into the CoT interface for controllable
+video generation.
+
+
+CausalWM
+15
+Head view: URDF control
+Head view: generated video
+Left wrist view: URDF control
+Left wrist view: generated video
+Right wrist view: URDF control
+Right wrist view: generated video
+Figure 5. Action guidance through visual CoT on TriWorldBench. Each pair of rows shows the supplied
+URDF control video and the generated RGB video for the head, left wrist and right wrist views, respectively.
+Columns show synchronized keyframes in chronological order. The rendered robot motion serves as an external
+visual condition within causal CoT.
+
+
+CausalWM
+16
+5.4
+Case Study
+We examine grasping and placement in a language-conditioned bottle-to-drawer manipulation
+task (Figure 6). Baseline videos of Wan2.2-A14B and LingBot-Video [55, 76] are generated with their
+officially released checkpoints under default inference settings. CWM approaches the bottle with a
+near-vertical gripper, grasps its body and transfers it into the open drawer. Wan2.2-A14B instead
+grasps close to the cap with an oblique gripper pose. LingBot-Video initially positions the bottle across
+the drawer’s front edge, with the cap extending beyond it, before lowering the bottle inside. CWM
+maintains better alignment between the bottle and the drawer during placement in this example.
+Two further language-conditioned cases illustrate differences in contact and instruction following.
+In bottle retrieval (Figure 7), Wan2.2-A14B shows a bottle suspended below an open gripper, while
+LingBot-Video exhibits gripper deformation. In drawer closing (Figure 8), Wan2.2-A14B pulls the
+drawer open, whereas LingBot-Video places the gripper below the target drawer. CWM grasps and
+lifts the bottle in the first case and pushes the target drawer closed in the second.
+These observations are consistent with the complementary roles of motion and geometry prediction
+in our causal CoT. Predicted flow provides explicit motion context for coordinating the gripper
+and bottle during grasping and transfer, while predicted pointmaps provide geometric context for
+positioning the bottle relative to the drawer. Both predicted streams then condition future RGB
+generation.
+
+
+CausalWM
+17
+Oblique
+grasp
+Oblique
+grasp
+Misaligned
+placement
+First frame
+Prompt
+The robotic gripper picks up the blue bottle on the
+bathroom counter and places it in the open drawer.
+Generated flow (ours)
+Generated pointmaps (ours)
+CWM (ours)
+Wan2.2-A14B
+LingBot-Video
+Figure 6. Motion, geometry and RGB predictions on a bottle-to-drawer task. The first row shows the input
+observation and instruction. The next three rows show CWM’s generated flow, pointmaps and RGB, aligned at
+the same frame indices. The final two rows show Wan2.2-A14B and LingBot-Video. Red boxes mark oblique
+gripper contact and transient bottle misplacement, respectively. Keyframes are selected independently for
+each model and arranged chronologically. Baseline keyframes are nonuniformly spaced, and columns are not
+temporally synchronized across models.
+
+
+CausalWM
+18
+Non-contact
+grasp
+Non-contact
+grasp
+Gripper
+deformation
+First frame
+Prompt
+The robotic gripper retrieves the deep red glass bottle
+from the refrigerator.
+Generated flow (ours)
+Generated pointmaps (ours)
+CWM (ours)
+Wan2.2-A14B
+LingBot-Video
+Figure 7. Bottle retrieval. The first row shows the initial observation and instruction, followed by CWM’s
+generated flow, pointmaps and RGB, and the RGB predictions of Wan2.2-A14B and LingBot-Video. Red boxes
+highlight non-contact grasping and gripper deformation, respectively. Keyframes are selected independently
+for each model and arranged chronologically; columns are synchronized only across CWM’s three generated
+streams.
+
+
+CausalWM
+19
+Opening instead
+of closing
+Misplaced
+contact
+Misplaced
+contact
+First frame
+Prompt
+The robotic gripper closes the file cabinet drawer.
+Generated flow (ours)
+Generated pointmaps (ours)
+CWM (ours)
+Wan2.2-A14B
+LingBot-Video
+Figure 8. Drawer closing. The first row shows the initial observation and instruction, followed by CWM’s
+generated flow, pointmaps and RGB, and the RGB predictions of Wan2.2-A14B and LingBot-Video. Red boxes
+highlight drawer opening contrary to the instruction and misplaced contact below the target drawer, respectively.
+Keyframes are selected independently for each model and arranged chronologically; columns are synchronized
+only across CWM’s three generated streams.
+
+
+CausalWM
+20
+6
+Related Work
+Embodied World Model.
+Embodied world models aim to predict how an environment evolves
+under an agent’s control, providing a learned simulator for action selection, planning, and policy
+learning [26, 32]. Early approaches [26, 29–32] roll out a compact latent state with a recurrent
+transition model. The policy model is trained completely in the latent state. This is efficient for
+control, but the latents throw away most visual detail and do not transfer well to open-world or
+language-specified tasks. Recent line treats the problem as conditional video generation: given the
+current frames and a control signal (e.g. low-level actions or a language instruction), the model
+predicts future observations directly in pixel space [15, 90]. Pre-trained on large video corpora, these
+models pick up rich dynamics, and the same recipe has since been pushed to robot manipulation [83],
+driving [20], and foundation-scale systems such as Cosmos [1]. What these models share is that
+they learn one conditional distribution mapping context and control straight to future frames. The
+physical knowledge stays entangled in the latents, so it is hard to tell whether a model has actually
+captured the causal variables behind an interaction or has just found shortcut correlations that fit the
+training loss [22]. Some methods add optical flow or correspondences as an auxiliary signal to supply
+motion cues [43], but this is usually a single-side input rather than a set of variables organized in
+causal order. We instead break future prediction into a causal chain of intermediate physical variables
+(optical flow and pointmap), which makes each step explicit and supervisable and pushes the model
+to learn the causal structure.
+Chain-of-thought Reasoning.
+Chain-of-thought prompting was introduced for large language
+models, where a model solves a hard problem by first writing out intermediate reasoning steps
+instead of jumping straight to the answer [81]. This simple change gives a large boost on tasks like
+arithmetic and multi-step question answering, and later work showed the steps can be produced
+without hand-written examples [44] and made more reliable by sampling several chains and taking
+the majority answer [78]. The common thread is that breaking a prediction into ordered intermediate
+steps is easier to learn and to get right than predicting the final answer in one shot. More recent work
+carries this idea beyond text. Multimodal models attach reasoning chains to images for visual question
+answering [66, 95], and a few image-generation methods [17, 50] first predict an intermediate plan,
+such as a layout, before rendering the final picture. What these share with the language case is
+the order: an explicit intermediate result is produced first and then used to constrain what comes
+next. We take the same view for embodied prediction. Instead of predicting future pixels directly, we
+generate physically meaningful intermediates in sequence, each step conditioned on the ones before
+it, and produce the future frames from all of them.
+Causal Representation and Reasoning.
+Causal representation captures the underlying causal
+factors of a system, together with the relations among them, rather than settling for entangled
+features that merely fit the data [65]. Theoretically, the same observations can be represented by
+many different sets of latent factors, so fitting the data alone cannot tell which one corresponds to the
+true causal factors. This line of work introduces additional structure, such as interventions, temporal
+ordering, or known mechanisms, under which the latent variables can be tied back to real causal
+factors [41, 65]. We do not attempt to identify unknown causal factors from data. A representative
+method in the temporal and interactive setting closest to our idea learns latent variables whose
+transitions follow a causal graph, using action or time as a weak supervisory signal to separate the
+
+
+CausalWM
+21
+factors that drive dynamics [52]. We call this causal reasoning. Specifically, we fix a small set of
+physically meaningful variables such as optical flow and pointmap and impose a causal generation
+order over them, so that future frames are produced through, and constrained by, these intermediate
+steps rather than in a single entangled mapping.
+7
+Conclusion
+In this work, we introduced CausalWM, an embodied world model that formulates future prediction
+through causal chain-of-thought reasoning. Instead of relying solely on implicit physical knowledge
+encoded in latent representations, CausalWM organizes useful physical variables into explicit interme-
+diate reasoning steps, providing structured supervision for modeling how physical states evolve under
+control signals. Built on 20K hours of diverse embodied data, our three-stage training paradigm
+combines large-scale video pre-training, causal CoT mid-training, and multi-objective RLVR post-
+training. CausalWM further exhibits emergent in-context reasoning capabilities beyond the explicitly
+supervised variables, enabling in-context visual feature guidance and efficient few-step generation,
+while achieving state-of-the-art performance across diverse embodied world-model benchmarks.
+Looking forward, an important direction is to develop more general and expressive causal repre-
+sentation learning methods that can discover useful causal variables and their dependencies directly
+from large-scale interaction data, rather than relying on a predefined set of intermediate variables.
+Another promising direction is to extend CausalWM toward a unified world-action model, jointly
+modeling future world dynamics and executable actions within the same causal reasoning framework.
+Such a model could provide a tighter connection between physical understanding, prediction, and
+control, and ultimately support more capable long-horizon embodied intelligence.
+Limitations
+CausalWM still has several limitations. First, our causal CoT relies on a predefined set of interme-
+diate physical variables, which may not fully capture the causal structure required for more complex
+environments. Second, although CausalWM shows strong performance across multiple benchmarks,
+its generalization to substantially longer-horizon interactions and highly out-of-distribution physical
+settings remains to be further explored. Finally, the current model focuses primarily on world predic-
+tion; integrating action generation into a unified world-action modeling framework is an important
+direction for future work.
+
+
+CausalWM
+22
+References
+[1] Niket Agarwal, Arslan Ali, Maciej Bala, Yogesh Balaji, Erik Barker, Tiffany Cai, Prithvijit
+Chattopadhyay, Yongxin Chen, Yin Cui, Yifan Ding, et al. Cosmos world foundation model
+platform for physical ai. arXiv preprint arXiv:2501.03575, 2025.
+[2] Build AI.
+Egocentric-10k, 2025.
+URL https://huggingface.co/datasets/builddotai/
+Egocentric-10K.
+[3] AMAP CV Lab. ABot-PhysWorld: Interactive world foundation model for robotic manipulation
+with physics alignment. arXiv preprint arXiv:2603.23376, 2026. URL https://arxiv.org/abs/
+2603.23376.
+[4] Shuai Bai, Yuxuan Cai, Ruizhe Chen, Keqin Chen, Xionghui Chen, Zesen Cheng, Lianghao
+Deng, Wei Ding, Chang Gao, Chunjiang Ge, Wenbin Ge, Zhifang Guo, Qidong Huang, Jie
+Huang, Fei Huang, Binyuan Hui, Shutong Jiang, Zhaohai Li, Mingsheng Li, Mei Li, Kaixin
+Li, Zicheng Lin, Junyang Lin, Xuejing Liu, Jiawei Liu, Chenglong Liu, Yang Liu, Dayiheng
+Liu, Shixuan Liu, Dunjie Lu, Ruilin Luo, Chenxu Lv, Rui Men, Lingchen Meng, Xuancheng
+Ren, Xingzhang Ren, Sibo Song, Yuchong Sun, Jun Tang, Jianhong Tu, Jianqiang Wan, Peng
+Wang, Pengfei Wang, Qiuyue Wang, Yuxuan Wang, Tianbao Xie, Yiheng Xu, Haiyang Xu, Jin
+Xu, Zhibo Yang, Mingkun Yang, Jianxin Yang, An Yang, Bowen Yu, Fei Zhang, Hang Zhang,
+Xi Zhang, Bo Zheng, Humen Zhong, Jingren Zhou, Fan Zhou, Jing Zhou, Yuanzhi Zhu, and
+Ke Zhu. Qwen3-vl technical report, 2025. URL https://arxiv.org/abs/2511.21631.
+[5] Fabien Baradel, Natalia Neverova, Julien Mille, Greg Mori, and Christian Wolf. Cophy: Coun-
+terfactual learning of physical dynamics. arXiv preprint arXiv:1909.12000, 2019.
+[6] Hongzhe Bi, Hengkai Tan, Shenghao Xie, Zeyuan Wang, Shuhe Huang, Haitian Liu, Ruowen
+Zhao, Yao Feng, Chendong Xiang, Yinze Rong, et al. Motus: A unified latent action world
+model. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition,
+pages 35101–35113, 2026.
+[7] Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Joseph Dabis, Chelsea Finn,
+Keerthana Gopalakrishnan, Karol Hausman, Alex Herzog, Jasmine Hsu, et al. Rt-1: Robotics
+transformer for real-world control at scale. arXiv preprint arXiv:2212.06817, 2022.
+[8] Qingwen Bu, Jisong Cai, Li Chen, Xiuqi Cui, Yan Ding, Siyuan Feng, Shenyuan Gao, Xindong
+He, Xuan Hu, Xu Huang, et al. Agibot world colosseo: A large-scale manipulation platform for
+scalable and intelligent embodied systems. arXiv preprint arXiv:2503.06669, 2025.
+[9] BWM Team. Bwm: A low-cost high-fidelity world simulator for robot learning. arXiv preprint
+arXiv:2607.29302, 2026.
+[10] Tianxing Chen, Zanxin Chen, Baijun Chen, Zijian Cai, Yibin Liu, Zixuan Li, Qiwei Liang,
+Xianliang Lin, Yiheng Ge, Zhenyu Gu, et al. Robotwin 2.0: A scalable data generator and
+benchmark with strong domain randomization for robust bimanual robotic manipulation.
+arXiv preprint arXiv:2506.18088, 2025.
+
+
+CausalWM
+23
+[11] Yixiang Chen, Peiyan Li, Yuan Xu, Qisen Ma, Jiabing Yang, Kai Wang, Jianhua Yang, Dong An,
+He Guan, Gaoteng Liu, Jianlou Si, Jun Huang, Jing Liu, Nianfeng Liu, Yan Huang, and Liang
+Wang. Flowwam: Optical flow as a unified action representation for world action models,
+2026. URL https://arxiv.org/abs/2607.13017.
+[12] Zhenfang Chen, Kexin Yi, Yunzhu Li, Mingyu Ding, Antonio Torralba, Joshua B Tenenbaum,
+and Chuang Gan. Comphy: Compositional physical reasoning of objects and events from
+videos. arXiv preprint arXiv:2205.01089, 2022.
+[13] Dima Damen, Hazel Doughty, Giovanni Maria Farinella, Sanja Fidler, Antonino Furnari, Evan-
+gelos Kazakos, Davide Moltisanti, Jonathan Munro, Toby Perrett, Will Price, et al.
+The
+epic-kitchens dataset: Collection, challenges and baselines. IEEE Transactions on Pattern
+Analysis and Machine Intelligence, 43(11):4125–4141, 2020.
+[14] Yufan Deng, Zilin Pan, Hongyu Zhang, Xiaojie Li, Ruoqing Hu, Yufei Ding, Yiming Zou, Yan
+Zeng, and Daquan Zhou. Rethinking video generation model for the embodied world. In
+Forty-third International Conference on Machine Learning, 2026.
+[15] Yilun Du, Sherry Yang, Bo Dai, Hanjun Dai, Ofir Nachum, Josh Tenenbaum, Dale Schuurmans,
+and Pieter Abbeel. Learning universal policies via text-guided video generation. Advances in
+neural information processing systems, 36:9156–9172, 2023.
+[16] Patrick Esser, Sumith Kulal, Andreas Blattmann, Rahim Entezari, Jonas Müller, Harry Saini,
+Yam Levi, Dominik Lorenz, Axel Sauer, Frederic Boesel, et al. Scaling rectified flow transformers
+for high-resolution image synthesis. In Forty-first international conference on machine learning,
+2024.
+[17] Weixi Feng, Wanrong Zhu, Tsu-Jui Fu, Varun Jampani, Arjun Reddy Akula, Xuehai He, S Basu,
+Xin Eric Wang, and William Yang Wang. LayoutGPT: Compositional visual planning and
+generation with large language models. In Thirty-seventh Conference on Neural Information
+Processing Systems, 2023. URL https://openreview.net/forum?id=Xu8aG5Q8M3.
+[18] Fysics AI. Fysiverse-3d-simready: Agentic physical simulation for pragmatic 3d world recon-
+struction, 2026. URL https://fysics-ai.github.io/Fysiverse-3D-project-page/. Paper forthcom-
+ing.
+[19] Chongkai Gao, Haozhuo Zhang, Zhixuan Xu, Cai Zhehao, and Lin Shao. Flip: Flow-centric
+generative planning as general-purpose manipulation world model. In International Conference
+on Learning Representations, volume 2025, pages 21927–21948, 2025.
+[20] Shenyuan Gao, Jiazhi Yang, Li Chen, Kashyap Chitta, Yihang Qiu, Andreas Geiger, Jun Zhang,
+and Hongyang Li. Vista: A generalizable driving world model with high fidelity and versatile
+controllability. Advances in Neural Information Processing Systems, 37:91560–91596, 2024.
+[21] Shenyuan Gao, William Liang, Kaiyuan Zheng, Ayaan Malik, Seonghyeon Ye, Sihyun Yu,
+Wei-Cheng Tseng, Yuzhu Dong, Kaichun Mo, Chen-Hsuan Lin, et al. Dreamdojo: A generalist
+robot world model from large-scale human videos. arXiv preprint arXiv:2602.06949, 2026.
+
+
+CausalWM
+24
+[22] Robert Geirhos, Jörn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel, Wieland Brendel,
+Matthias Bethge, and Felix A Wichmann. Shortcut learning in deep neural networks. Nature
+Machine Intelligence, 2(11):665–673, 2020.
+[23] Google DeepMind. Veo: A text-to-video generation system. Technical Report, 2025. URL
+https://storage.googleapis.com/deepmind-media/veo/Veo-3-Tech-Report.pdf.
+[24] Kristen Grauman, Andrew Westbury, Eugene Byrne, Zachary Chavis, Antonino Furnari, Rohit
+Girdhar, Jackson Hamburger, Hao Jiang, Miao Liu, Xingyu Liu, et al. Ego4d: Around the world
+in 3,000 hours of egocentric video. In Proceedings of the IEEE/CVF conference on computer
+vision and pattern recognition, pages 18995–19012, 2022.
+[25] Yanjiang Guo, Lucy Shi, Jianyu Chen, and Chelsea Finn. Ctrl-world: A controllable generative
+world model for robot manipulation. In International Conference on Learning Representations,
+volume 2026, pages 6121–6138, 2026.
+[26] David Ha and Jürgen Schmidhuber. World models. arXiv preprint arXiv:1803.10122, 2(3):
+440, 2018.
+[27] Yoav HaCohen, Nisan Chiprut, Benny Brazowski, Daniel Shalem, Dudu Moshe, Eitan Richard-
+son, Eran Levin, Guy Shiran, Nir Zabari, Ori Gordon, Poriya Panet, Sapir Weissbuch, Victor
+Kulikov, Yaki Bitterman, Zeev Melumian, and Ofir Bibi. Ltx-video: Realtime video latent
+diffusion, 2024. URL https://arxiv.org/abs/2501.00103.
+[28] Yoav HaCohen, Benny Brazowski, Nisan Chiprut, Yaki Bitterman, Andrew Kvochko, Avishai
+Berkowitz, Daniel Shalem, Daphna Lifschitz, Dudu Moshe, Eitan Porat, Eitan Richardson, Guy
+Shiran, Itay Chachy, Jonathan Chetboun, Michael Finkelson, Michael Kupchick, Nir Zabari,
+Nitzan Guetta, Noa Kotler, Ofir Bibi, Ori Gordon, Poriya Panet, Roi Benita, Shahar Armon,
+Victor Kulikov, Yaron Inger, Yonatan Shiftan, Zeev Melumian, and Zeev Farbman. Ltx-2:
+Efficient joint audio-visual foundation model, 2026. URL https://arxiv.org/abs/2601.03233.
+[29] Danijar Hafner, Timothy Lillicrap, Jimmy Ba, and Mohammad Norouzi. Dream to control:
+Learning behaviors by latent imagination. arXiv preprint arXiv:1912.01603, 2019.
+[30] Danijar Hafner, Timothy Lillicrap, Ian Fischer, Ruben Villegas, David Ha, Honglak Lee, and
+James Davidson. Learning latent dynamics for planning from pixels. In International conference
+on machine learning, pages 2555–2565. PMLR, 2019.
+[31] Danijar Hafner, Timothy Lillicrap, Mohammad Norouzi, and Jimmy Ba. Mastering atari with
+discrete world models. arXiv preprint arXiv:2010.02193, 2020.
+[32] Danijar Hafner, Jurgis Pasukonis, Jimmy Ba, and Timothy Lillicrap. Mastering diverse domains
+through world models. arXiv preprint arXiv:2301.04104, 2023.
+[33] Jonathan Ho and Tim Salimans. Classifier-free diffusion guidance, 2022. URL https://arxiv.
+org/abs/2207.12598.
+[34] Ryan Hoque, Peide Huang, David Yoon, Jian Zhang, et al. Egodex: Learning dexterous
+manipulation from large-scale egocentric video. In International Conference on Learning
+Representations, volume 2026, pages 4218–4237, 2026.
+
+
+CausalWM
+25
+[35] Siqiao Huang, Jialong Wu, Qixing Zhou, Shangchen Miao, and Mingsheng Long. Vid2world:
+Crafting video diffusion models to interactive world models. arXiv preprint arXiv:2505.14357,
+2025.
+[36] Xun Huang, Zhengqi Li, Guande He, Mingyuan Zhou, and Eli Shechtman. Self forcing: Bridging
+the train-test gap in autoregressive video diffusion. Advances in Neural Information Processing
+Systems, 38:167283–167308, 2026.
+[37] Tao Jiang, Tianyuan Yuan, Yicheng Liu, Chenhao Lu, Jianning Cui, Xiao Liu, Shuiqi Cheng,
+Jiyang Gao, Huazhe Xu, and Hang Zhao. Galaxea open-world dataset and g0 dual-system vla
+model. arXiv preprint arXiv:2509.00576, 2025.
+[38] Zhennan Jiang, Shangqing Zhou, Yutong Jiang, Zefang Huang, Mingjie Wei, Yuhui Chen,
+Tianxing Zhou, Zhen Guo, Hao Lin, Quanlu Zhang, et al. Wovr: World models as reliable
+simulators for post-training vla policies with rl. arXiv preprint arXiv:2602.13977, 2026.
+[39] Bingyi Kang, Yang Yue, Rui Lu, Zhijie Lin, Yang Zhao, Kaixin Wang, Gao Huang, and Jiashi
+Feng. How far is video generation from world model: A physical law perspective. arXiv preprint
+arXiv:2411.02385, 2024.
+[40] Alexander Khazatsky, Karl Pertsch, Suraj Nair, Ashwin Balakrishna, Sudeep Dasari, Siddharth
+Karamcheti, Soroush Nasiriany, Mohan Kumar Srirama, Lawrence Yunliang Chen, Kirsty
+Ellis, et al.
+Droid: A large-scale in-the-wild robot manipulation dataset.
+arXiv preprint
+arXiv:2403.12945, 2024.
+[41] Ilyes Khemakhem, Diederik Kingma, Ricardo Monti, and Aapo Hyvarinen. Variational au-
+toencoders and nonlinear ica: A unifying framework. In International conference on artificial
+intelligence and statistics, pages 2207–2217. PMLR, 2020.
+[42] Moo Jin Kim, Yihuai Gao, Tsung-Yi Lin, Yen-Chen Lin, Yunhao Ge, Grace Lam, Percy Liang,
+Shuran Song, Ming-Yu Liu, Chelsea Finn, et al. Cosmos policy: Fine-tuning video models for
+visuomotor control and planning. arXiv preprint arXiv:2601.16163, 2026.
+[43] Po-Chen Ko, Jiayuan Mao, Yilun Du, Shao-Hua Sun, and Joshua B Tenenbaum. Learning to
+act from actionless videos through dense correspondences. In International Conference on
+Learning Representations, volume 2024, pages 40938–40958, 2024.
+[44] Takeshi Kojima, Shixiang Shane Gu, Machel Reid, Yutaka Matsuo, and Yusuke Iwasawa. Large
+language models are zero-shot reasoners. Advances in neural information processing systems,
+35:22199–22213, 2022.
+[45] Taein Kwon, Bugra Tekin, Jan Stühmer, Federica Bogo, and Marc Pollefeys. H2o: Two hands
+manipulating objects for first person interaction recognition. In 2021 IEEE/CVF International
+Conference on Computer Vision (ICCV), pages 10118–10128. IEEE, 2021.
+[46] Sangyun Lee, Zinan Lin, and Giulia Fanti. Improving the training of rectified flows. Advances
+in neural information processing systems, 37:63082–63109, 2024.
+
+
+CausalWM
+26
+[47] Lin Li, Qihang Zhang, Yiming Luo, Shuai Yang, Ruilin Wang, Fei Han, Mingrui Yu, Zelin
+Gao, Nan Xue, Xing Zhu, et al. Causal world modeling for robot control. arXiv preprint
+arXiv:2601.21998, 2026.
+[48] Sizhe Lester Li, Evan Kim, Xingjian Bai, Tong Zhao, Tao Pang, Max Simchowitz, and Vincent
+Sitzmann. Turning video models into generalist robot policies. arXiv preprint arXiv:2605.27817,
+2026.
+[49] Yunzhu Li, Antonio Torralba, Anima Anandkumar, Dieter Fox, and Animesh Garg. Causal
+discovery in physical systems from videos. Advances in Neural Information Processing Systems,
+33:9180–9192, 2020.
+[50] Long Lian, Boyi Li, Adam Yala, and Trevor Darrell. LLM-grounded diffusion: Enhancing prompt
+understanding of text-to-image diffusion models with large language models. Transactions on
+Machine Learning Research, 2024. ISSN 2835-8856. URL https://openreview.net/forum?id=
+hFALpTb4fR. Featured Certification.
+[51] Yue Liao, Pengfei Zhou, Siyuan Huang, Donglin Yang, Shengcong Chen, Yuxin Jiang, Yue Hu,
+Si Liu, Jianlan Luo, Liliang Chen, et al. Genie envisioner: A unified world foundation platform
+for robotic manipulation. In International Conference on Learning Representations, volume
+2026, pages 88446–88463, 2026.
+[52] Phillip Lippe, Sara Magliacane, Sindy Löwe, Yuki M Asano, Taco Cohen, and Stratis Gavves.
+Citris: Causal identifiability from temporal intervened sequences. In International Conference
+on Machine Learning, pages 13557–13603. PMLR, 2022.
+[53] Jie Liu, Gongye Liu, Jiajun Liang, Yangguang Li, Jiaheng Liu, Xintao Wang, Pengfei
+Wan, Di ZHANG, and Wanli Ouyang.
+Flow-grpo:
+Training flow matching models
+via online rl.
+In D. Belgrave, C. Zhang, H. Lin, R. Pascanu, P. Koniusz, M. Ghas-
+semi, and N. Chen, editors, Advances in Neural Information Processing Systems, volume
+38, Main Conference, pages 40783–40818. Curran Associates, Inc., 2025.
+doi:
+10.
+52202/085713-1362.
+URL https://proceedings.neurips.cc/paper_files/paper/2025/file/
+3a10c46572628d58cb44fb705f25cbbf-Paper-Conference.pdf.
+[54] Ilya Loshchilov and Frank Hutter. Decoupled weight decay regularization, 2019. URL https:
+//arxiv.org/abs/1711.05101.
+[55] Shuailei Ma, Jiaqi Liao, Xinyang Wang, Jingjing Wang, Chaoran Feng, Zijing Hu, Chong Bao,
+Zichen Xi, Yuqi Gan, Weisen Wang, Yanhong Zeng, Qin Zhao, Zifan Shi, Wei Wu, Hao Ouyang,
+Qiuyu Wang, Shangzhan Zhang, Jiahao Shao, Yipengjing Sun, Liangxiao Hu, Lunke Pan, Nan
+Xue, Kecheng Zheng, Yinghao Xu, Xing Zhu, Yujun Shen, and Ka Leong Cheng. Scaling mixture-
+of-experts video pretraining for embodied intelligence. arXiv preprint arXiv:2607.07675, 2026.
+[56] Saman Motamed, Laura Culp, Kevin Swersky, Priyank Jaini, and Robert Geirhos. Do genera-
+tive video models understand physical principles? In 2026 IEEE/CVF Winter Conference on
+Applications of Computer Vision (WACV), pages 948–958. IEEE, 2026.
+
+
+CausalWM
+27
+[57] Soroush Nasiriany, Sep Nasiriany, Abhiram Maddukuri, and Yuke Zhu. Robocasa365: A large-
+scale simulation framework for training and benchmarking generalist robots. In International
+Conference on Learning Representations, volume 2026, pages 98643–98667, 2026.
+[58] NVIDIA. Cosmos 3: Omnimodal world models for physical ai. arXiv preprint arXiv:2606.02800,
+2026. URL https://research.nvidia.com/labs/cosmos-lab/cosmos3/technical-report.pdf.
+[59] NVIDIA, :, Arslan Ali, Junjie Bai, Maciej Bala, Yogesh Balaji, Aaron Blakeman, Tiffany Cai,
+Jiaxin Cao, Tianshi Cao, Elizabeth Cha, Yu-Wei Chao, Prithvijit Chattopadhyay, Mike Chen,
+Yongxin Chen, Yu Chen, Shuai Cheng, Yin Cui, Jenna Diamond, Yifan Ding, Jiaojiao Fan, Linxi
+Fan, Liang Feng, Francesco Ferroni, Sanja Fidler, Xiao Fu, Ruiyuan Gao, Yunhao Ge, Jinwei Gu,
+Aryaman Gupta, Siddharth Gururani, Imad El Hanafi, Ali Hassani, Zekun Hao, Jacob Huffman,
+Joel Jang, Pooya Jannaty, Jan Kautz, Grace Lam, Xuan Li, Zhaoshuo Li, Maosheng Liao, Chen-
+Hsuan Lin, Tsung-Yi Lin, Yen-Chen Lin, Huan Ling, Ming-Yu Liu, Xian Liu, Yifan Lu, Alice
+Luo, Qianli Ma, Hanzi Mao, Kaichun Mo, Seungjun Nah, Yashraj Narang, Abhijeet Panaskar,
+Lindsey Pavao, Trung Pham, Morteza Ramezanali, Fitsum Reda, Scott Reed, Xuanchi Ren,
+Haonan Shao, Yue Shen, Stella Shi, Shuran Song, Bartosz Stefaniak, Shangkun Sun, Shitao
+Tang, Sameena Tasmeen, Lyne Tchapmi, Wei-Cheng Tseng, Jibin Varghese, Andrew Z. Wang,
+Hao Wang, Haoxiang Wang, Heng Wang, Ting-Chun Wang, Fangyin Wei, Jiashu Xu, Dinghao
+Yang, Xiaodong Yang, Haotian Ye, Seonghyeon Ye, Xiaohui Zeng, Jing Zhang, Qinsheng Zhang,
+Kaiwen Zheng, Andrew Zhu, and Yuke Zhu. World simulation with video foundation models
+for physical ai, 2026. URL https://arxiv.org/abs/2511.00062.
+[60] Abby O’Neill, Abdul Rehman, Abhiram Maddukuri, Abhishek Gupta, Abhishek Padalkar, Abra-
+ham Lee, Acorn Pooley, Agrim Gupta, Ajay Mandlekar, Ajinkya Jain, et al. Open x-embodiment:
+Robotic learning datasets and rt-x models: Open x-embodiment collaboration 0. In 2024 IEEE
+International Conference on Robotics and Automation (ICRA), pages 6892–6903. IEEE, 2024.
+[61] William Peebles and Saining Xie. Scalable diffusion models with transformers. In Proceedings of
+the IEEE/CVF International Conference on Computer Vision (ICCV), pages 4195–4205, October
+2023.
+[62] Ryan Punamiya, Simar Kareer, Zeyi Liu, Josh Citron, Ri-Zhao Qiu, Xiongyi Cai, Alexey
+Gavryushin, Jiaqi Chen, Davide Liconti, Lawrence Y Zhu, et al. Egoverse: An egocentric
+human dataset for robot learning from around the world. arXiv preprint arXiv:2604.07607,
+2026.
+[63] Mingxing Rao and Daniel Moyer. Generalization and memorization in rectified flow. In
+European Conference on Computer Vision, pages 537–554. Springer, 2026.
+[64] Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Bjorn Ommer. High-
+resolution image synthesis with latent diffusion models. In 2022 IEEE/CVF Conference on
+Computer Vision and Pattern Recognition (CVPR), pages 10684–10695, 2022. doi: 10.1109/
+CVPR52688.2022.01042.
+[65] Bernhard Schölkopf, Francesco Locatello, Stefan Bauer, Nan Rosemary Ke, Nal Kalchbrenner,
+Anirudh Goyal, and Yoshua Bengio. Toward causal representation learning. Proceedings of the
+IEEE, 109(5):612–634, 2021.
+
+
+CausalWM
+28
+[66] Yifei Shao, Kun Zhou, Ziming Xu, Mohammad Atif Quamar, Shibo Hao, Zhen Wang, Zhiting Hu,
+and Biwei Huang. Learning modal-mixed chain-of-thought reasoning with latent embeddings.
+arXiv preprint arXiv:2602.00574, 2026.
+[67] Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Bi, Haowei Zhang,
+Mingchuan Zhang, Y. K. Li, Y. Wu, and Daya Guo. Deepseekmath: Pushing the limits of
+mathematical reasoning in open language models, 2024. URL https://arxiv.org/abs/2402.
+03300.
+[68] Selena Song, Ziming Xu, Zijun Zhang, Kun Zhou, Jiaxian Guo, Lianhui Qin, and Biwei
+Huang. Learning plug-and-play memory for guiding video diffusion models, 2025. URL
+https://arxiv.org/abs/2511.19229.
+[69] Tianyi Tang, Zhuoyi Lin, Zeyu Feng, Tianyi Ma, Yew-Soon Ong, Ivor Tsang, and Haiyan Yin.
+Causal scaffolding for physical reasoning: A benchmark for causally-informed physical world
+understanding in vlms. In Proceedings of the 32nd ACM SIGKDD Conference on Knowledge
+Discovery and Data Mining V. 2, pages 9848–9859, 2026.
+[70] AgiBot World Team. Agibot world 2026. https://huggingface.co/datasets/agibot-world/
+AgiBotWorld2026, 2026.
+[71] Gemma Team, Aishwarya Kamath, Johan Ferret, Shreya Pathak, Nino Vieillard, Ramona
+Merhej, Sarah Perrin, Tatiana Matejovicova, Alexandre Ramé, Morgane Rivière, Louis Rouil-
+lard, Thomas Mesnard, Geoffrey Cideron, Jean bastien Grill, Sabela Ramos, Edouard Yvinec,
+Michelle Casbon, Etienne Pot, Ivo Penchev, Gaël Liu, Francesco Visin, Kathleen Kenealy, Lucas
+Beyer, Xiaohai Zhai, Anton Tsitsulin, Robert Busa-Fekete, Alex Feng, Noveen Sachdeva, Ben-
+jamin Coleman, Yi Gao, Basil Mustafa, Iain Barr, Emilio Parisotto, David Tian, Matan Eyal,
+Colin Cherry, Jan-Thorsten Peter, Danila Sinopalnikov, Surya Bhupatiraju, Rishabh Agarwal,
+Mehran Kazemi, Dan Malkin, Ravin Kumar, David Vilar, Idan Brusilovsky, Jiaming Luo, Andreas
+Steiner, Abe Friesen, Abhanshu Sharma, Abheesht Sharma, Adi Mayrav Gilady, Adrian Goedeck-
+emeyer, Alaa Saade, Alex Feng, Alexander Kolesnikov, Alexei Bendebury, Alvin Abdagic, Amit
+Vadi, András György, André Susano Pinto, Anil Das, Ankur Bapna, Antoine Miech, Antoine
+Yang, Antonia Paterson, Ashish Shenoy, Ayan Chakrabarti, Bilal Piot, Bo Wu, Bobak Shahri-
+ari, Bryce Petrini, Charlie Chen, Charline Le Lan, Christopher A. Choquette-Choo, CJ Carey,
+Cormac Brick, Daniel Deutsch, Danielle Eisenbud, Dee Cattle, Derek Cheng, Dimitris Paparas,
+Divyashree Shivakumar Sreepathihalli, Doug Reid, Dustin Tran, Dustin Zelle, Eric Noland,
+Erwin Huizenga, Eugene Kharitonov, Frederick Liu, Gagik Amirkhanyan, Glenn Cameron,
+Hadi Hashemi, Hanna Klimczak-Plucińska, Harman Singh, Harsh Mehta, Harshal Tushar
+Lehri, Hussein Hazimeh, Ian Ballantyne, Idan Szpektor, Ivan Nardini, Jean Pouget-Abadie,
+Jetha Chan, Joe Stanton, John Wieting, Jonathan Lai, Jordi Orbay, Joseph Fernandez, Josh
+Newlan, Ju yeong Ji, Jyotinder Singh, Kat Black, Kathy Yu, Kevin Hui, Kiran Vodrahalli, Klaus
+Greff, Linhai Qiu, Marcella Valentine, Marina Coelho, Marvin Ritter, Matt Hoffman, Matthew
+Watson, Mayank Chaturvedi, Michael Moynihan, Min Ma, Nabila Babar, Natasha Noy, Nathan
+Byrd, Nick Roy, Nikola Momchev, Nilay Chauhan, Noveen Sachdeva, Oskar Bunyan, Pankil
+Botarda, Paul Caron, Paul Kishan Rubenstein, Phil Culliton, Philipp Schmid, Pier Giuseppe
+Sessa, Pingmei Xu, Piotr Stanczyk, Pouya Tafti, Rakesh Shivanna, Renjie Wu, Renke Pan, Reza
+
+
+CausalWM
+29
+Rokni, Rob Willoughby, Rohith Vallu, Ryan Mullins, Sammy Jerome, Sara Smoot, Sertan Gir-
+gin, Shariq Iqbal, Shashir Reddy, Shruti Sheth, Siim Põder, Sijal Bhatnagar, Sindhu Raghuram
+Panyam, Sivan Eiger, Susan Zhang, Tianqi Liu, Trevor Yacovone, Tyler Liechty, Uday Kalra,
+Utku Evci, Vedant Misra, Vincent Roseberry, Vlad Feinberg, Vlad Kolesnikov, Woohyun Han,
+Woosuk Kwon, Xi Chen, Yinlam Chow, Yuvein Zhu, Zichuan Wei, Zoltan Egyed, Victor Cotruta,
+Minh Giang, Phoebe Kirk, Anand Rao, Kat Black, Nabila Babar, Jessica Lo, Erica Moreira,
+Luiz Gustavo Martins, Omar Sanseviero, Lucas Gonzalez, Zach Gleicher, Tris Warkentin, Vahab
+Mirrokni, Evan Senter, Eli Collins, Joelle Barral, Zoubin Ghahramani, Raia Hadsell, Yossi
+Matias, D. Sculley, Slav Petrov, Noah Fiedel, Noam Shazeer, Oriol Vinyals, Jeff Dean, Demis
+Hassabis, Koray Kavukcuoglu, Clement Farabet, Elena Buchatskaya, Jean-Baptiste Alayrac,
+Rohan Anil, Dmitry, Lepikhin, Sebastian Borgeaud, Olivier Bachem, Armand Joulin, Alek
+Andreev, Cassidy Hardin, Robert Dadashi, and Léonard Hussenot. Gemma 3 technical report,
+2025. URL https://arxiv.org/abs/2503.19786.
+[72] Robbyant Team, Zelin Gao, Qiuyu Wang, Yanhong Zeng, Jiapeng Zhu, Ka Leong Cheng, Yixuan
+Li, Hanlin Wang, Yinghao Xu, Shuailei Ma, Yihang Chen, Jie Liu, Yansong Cheng, Yao Yao,
+Jiayi Zhu, Yihao Meng, Kecheng Zheng, Qingyan Bai, Jingye Chen, Zehong Shen, Yue Yu,
+Xing Zhu, Yujun Shen, and Hao Ouyang. Advancing open-source world models, 2026. URL
+https://arxiv.org/abs/2601.20540.
+[73] Yang Tian, Yuyin Yang, Yiman Xie, Zetao Cai, Xu Shi, Ning Gao, Hangxu Liu, Xuekun Jiang,
+Zherui Qiu, Feng Yuan, et al. Interndata-a1: Pioneering high-fidelity synthetic data for pre-
+training generalist policy. In Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition, pages 976–985, 2026.
+[74] TriworldBench. TriWorldBench: A benchmark evaluating triple-view embodied world models.
+https://github.com/TriWorldBench/TriWorldBench, 2026. GitHub repository.
+[75] Homer Rich Walke, Kevin Black, Tony Z Zhao, Quan Vuong, Chongyi Zheng, Philippe Hansen-
+Estruch, Andre Wang He, Vivek Myers, Moo Jin Kim, Max Du, et al. Bridgedata v2: A dataset
+for robot learning at scale. In Conference on robot learning, pages 1723–1736. PMLR, 2023.
+[76] Team Wan, Ang Wang, Baole Ai, Bin Wen, Chaojie Mao, Chen-Wei Xie, Di Chen, Feiwu Yu,
+Haiming Zhao, Jianxiao Yang, Jianyuan Zeng, Jiayu Wang, Jingfeng Zhang, Jingren Zhou,
+Jinkai Wang, Jixuan Chen, Kai Zhu, Kang Zhao, Keyu Yan, Lianghua Huang, Mengyang Feng,
+Ningyi Zhang, Pandeng Li, Pingyu Wu, Ruihang Chu, Ruili Feng, Shiwei Zhang, Siyang Sun,
+Tao Fang, Tianxing Wang, Tianyi Gui, Tingyu Weng, Tong Shen, Wei Lin, Wei Wang, Wei Wang,
+Wenmeng Zhou, Wente Wang, Wenting Shen, Wenyuan Yu, Xianzhong Shi, Xiaoming Huang,
+Xin Xu, Yan Kou, Yangyu Lv, Yifei Li, Yijing Liu, Yiming Wang, Yingya Zhang, Yitong Huang,
+Yong Li, You Wu, Yu Liu, Yulin Pan, Yun Zheng, Yuntao Hong, Yupeng Shi, Yutong Feng,
+Zeyinzi Jiang, Zhen Han, Zhi-Fan Wu, and Ziyu Liu. Wan: Open and advanced large-scale
+video generative models. arXiv preprint arXiv:2503.20314, 2025.
+[77] Jianyuan Wang, Minghao Chen, Shangzhan Zhang, Nikita Karaev, Johannes Schönberger,
+Patrick Labatut, Piotr Bojanowski, David Novotny, Andrea Vedaldi, and Christian Rupprecht.
+VGGT-Ω. arXiv preprint arXiv:2605.15195, 2026.
+
+
+CausalWM
+30
+[78] Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed Chi, Sharan Narang, Aakanksha
+Chowdhery, and Denny Zhou. Self-consistency improves chain of thought reasoning in language
+models. arXiv preprint arXiv:2203.11171, 2022.
+[79] Yihan Wang, Lahav Lipson, and Jia Deng. Sea-raft: Simple, efficient, accurate raft for optical
+flow. In European Conference on Computer Vision, pages 36–54. Springer, 2024.
+[80] Zixuan Wang, Yixin Hu, Haolan Wang, Feng Chen, Yan Liu, Wen Li, and Yinjie Lei. Chain
+of event-centric causal thought for physically plausible video generation.
+arXiv preprint
+arXiv:2603.09094, 2026.
+[81] Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Fei Xia, Ed Chi, Quoc V Le, Denny
+Zhou, et al. Chain-of-thought prompting elicits reasoning in large language models. Advances
+in neural information processing systems, 35:24824–24837, 2022.
+[82] Yufan Wei, Kun Zhou, Lingjun Mao, Zijun Zhang, Ziming Xu, Ziqiao Xi, Shuang Liang, Ruobing
+Han, Yuchen Yan, Xinyue Wang, Fan Feng, and Biwei Huang. Causally debiased latent action
+model for embodied action conditioned world models, 2026. URL https://arxiv.org/abs/2607.
+09185.
+[83] Hongtao Wu, Ya Jing, Chilam Cheang, Guangzeng Chen, Jiafeng Xu, Xinghang Li, Minghuan
+Liu, Hang Li, and Tao Kong. Unleashing large-scale video generative pre-training for visual
+robot manipulation. In International Conference on Learning Representations, volume 2024,
+pages 10641–10662, 2024.
+[84] Jialong Wu, Shaofeng Yin, Ningya Feng, Xu He, Dong Li, Jianye Hao, and Mingsheng Long.
+ivideogpt: Interactive videogpts are scalable world models. Advances in Neural Information
+Processing Systems, 37:68082–68119, 2024.
+[85] Kun Wu, Chengkai Hou, Jiaming Liu, Zhengping Che, Xiaozhu Ju, Zhuqin Yang, Meng Li,
+Yinuo Zhao, Zhiyuan Xu, Guang Yang, et al. Robomind: Benchmark on multi-embodiment
+intelligence normative data for robot manipulation. arXiv preprint arXiv:2412.13877, 2024.
+[86] Shihan Wu, Xuecheng Liu, Shaoxuan Xie, Pengwei Wang, Xinghang Li, Bowen Yang, Zhe Li,
+Kai Zhu, Hongyu Wu, Yiheng Liu, et al. Robocoin: An open-sourced bimanual robotic data
+collection for integrated manipulation. arXiv preprint arXiv:2511.17441, 2025.
+[87] You-Zhe Xie, Yu-Hsuan Li, Jie-Ying Lee, Kaipeng Zhang, Yu-Lun Liu, and Zhixiang Wang.
+Yocausal: How far is video generation from world model? a causality perspective. arXiv
+preprint arXiv:2605.30346, 2026.
+[88] Haotian Xue, Yipu Chen, Liqian Ma, Zelin Zhao, Lama Moukheiber, Yuchen Zhu, and Yongxin
+Chen. Acwm-phys: Investigating generalized physical interaction in action-conditioned video
+world models. arXiv preprint arXiv:2605.08567, 2026.
+[89] Zeyue Xue, Jie Wu, Yu Gao, Fangyuan Kong, Lingting Zhu, Mengzhao Chen, Zhiheng Liu,
+Wei Liu, Qiushan Guo, Weilin Huang, and Ping Luo. Dancegrpo: Unleashing grpo on visual
+generation, 2025. URL https://arxiv.org/abs/2505.07818.
+
+
+CausalWM
+31
+[90] Sherry Yang, Yilun Du, Kamyar Ghasemipour, Jonathan Tompson, Leslie Kaelbling, Dale
+Schuurmans, and Pieter Abbeel. Learning interactive real-world simulators. arXiv preprint
+arXiv:2310.06114, 2023.
+[91] Zhuoyi Yang, Jiayan Teng, Wendi Zheng, Ming Ding, Shiyu Huang, Jiazheng Xu, Yuan-
+ming Yang, Wenyi Hong, Xiaohan Zhang, Guanyu Feng, Da Yin, Yuxuan Zhang, Weihan
+Wang, Yean Cheng, Xu Bin, Xiaotao Gu, Yuxiao Dong, and Jie Tang. Cogvideox: Text-to-
+video diffusion models with an expert transformer. In Y. Yue, A. Garg, N. Peng, F. Sha,
+and R. Yu, editors, International Conference on Learning Representations, volume 2025,
+pages 83048–83077, 2025. URL https://proceedings.iclr.cc/paper_files/paper/2025/file/
+ce31378e9f41d8907e97dab172b6c559-Paper-Conference.pdf.
+[92] Seonghyeon Ye, Yunhao Ge, Kaiyuan Zheng, Shenyuan Gao, Sihyun Yu, George Kurian, Suneel
+Indupuru, You Liang Tan, Chuning Zhu, Jiannan Xiang, et al. World action models are zero-shot
+policies. arXiv preprint arXiv:2602.15922, 2026.
+[93] Kexin Yi, Chuang Gan, Yunzhu Li, Pushmeet Kohli, Jiajun Wu, Antonio Torralba, and Joshua B
+Tenenbaum. Clevrer: Collision events for video representation and reasoning. arXiv preprint
+arXiv:1910.01442, 2019.
+[94] Jie Zhang, Xiaoyue Chen, Anzhe Chen, Dayiheng Liu, Deqing Li, Gengze Zhou, Hale Yin, Haoqi
+Yuan, Haoyang Li, Jiahao Li, et al. Qwen-robotworld technical report: Unifying embodied world
+modeling through language-conditioned video generation. arXiv preprint arXiv:2606.17030,
+2026.
+[95] Zhuosheng Zhang, Aston Zhang, Mu Li, Hai Zhao, George Karypis, and Alex Smola. Multimodal
+chain-of-thought reasoning in language models. arXiv preprint arXiv:2302.00923, 2023.
+[96] Zhenyu Zhao, Hongyi Jing, Xiawei Liu, Jiageng Mao, Abha Jha, Hanwen Yang, Rong Xue,
+Sergey Zakharov, Vitor Guizilini, and Yue Wang. Humanoid everyday: A comprehensive robotic
+dataset for open-world humanoid manipulation. arXiv preprint arXiv:2510.08807, 2025.
+[97] Haoyu Zhen, Qiao Sun, Hongxin Zhang, Junyan Li, Siyuan Zhou, Yilun Du, and Chuang Gan.
+Tesseract: learning 4d embodied world models. arXiv preprint arXiv:2504.20995, 2025.
+[98] Kaiwen Zheng, Huayu Chen, Haotian Ye, Haoxiang Wang, Qinsheng Zhang, Kai Jiang, Hang
+Su, Stefano Ermon, Jun Zhu, and Ming-Yu Liu. Diffusionnft: Online diffusion reinforcement
+with forward process, 2026. URL https://arxiv.org/abs/2509.16117.
+[99] Denny Zhou, Nathanael Schärli, Le Hou, Jason Wei, Nathan Scales, Xuezhi Wang, Dale
+Schuurmans, Claire Cui, Olivier Bousquet, Quoc Le, et al. Least-to-most prompting enables
+complex reasoning in large language models. arXiv preprint arXiv:2205.10625, 2022.
+[100] Fengzhe Zhou, Jiannan Huang, Jialuo Li, Deva Ramanan, and Humphrey Shi. Pai-bench: A
+comprehensive benchmark for physical ai, 2025. URL https://arxiv.org/abs/2512.01989.
+[101] Lijun Zhou, Hongcheng Luo, Zhenxin Zhu, Cheng Chi, Mingfei Tu, Kaixin Xiong, Lei Gong,
+Zhanqian Wu, Zehan Zhang, Fangzhen Li, et al. Xiaomi auto world model: A joint world
+model integrating reconstruction and generation for autonomous driving. arXiv preprint
+arXiv:2605.18137, 2026.
+
+
+CausalWM
+32
+[102] Fangqi Zhu, Hongtao Wu, Song Guo, Yuxiao Liu, Chilam Cheang, and Tao Kong. Irasim: A
+fine-grained world model for robot manipulation. In 2025 IEEE/CVF International Conference
+on Computer Vision (ICCV), pages 9834–9844. IEEE, 2025.
+[103] Sihan Zhuang, Xinyuan Chen, Tianfan Xue, and Yaohui Wang. Causalmotion: Structured
+physical reasoning as keyframe and trajectory guidance for training-free video generation.
+arXiv preprint arXiv:2606.14317, 2026.
+
+
+CausalWM
+33
+Appendix
+A
+Complete TriWorldBench Results
+Tables A1 and A2 reproduce the complete 36-model leaderboard from the same Sep. 11, 2026
+snapshot used in the main text, retaining all 19 original evaluation metrics. VLM Consistency I–III are
+reported separately. TWB-Score is the official aggregate over all 19 metrics. This appendix includes
+every leaderboard entry, irrespective of technical-report availability.
+Table A1. Complete TriWorldBench leaderboard (part 1 of 2), reporting all 36 models from the Sep. 11, 2026
+snapshot. TWB-Score is reproduced from the official leaderboard.
+Model
+Norm.
+PSNR
+SSIM
+VLM
+Cons. I
+VLM
+Cons. II
+VLM
+Cons. III
+VQA
+Cons.
+Instruction
+Following
+Semantic
+Alignment
+JEPA
+Similarity
+TWB-
+Score
+CWM
+72.41
+83.58
+85.83
+84.43
+95.64
+70.03
+76.78
+90.02
+87.31
+66.04
+dream4act
+70.91
+84.22
+85.99
+86.27
+96.37
+66.05
+74.65
+90.27
+87.75
+65.66
+BWM
+73.43
+87.47
+85.11
+83.94
+95.31
+65.94
+73.84
+89.93
+94.37
+65.54
+WoVR Plus
+74.62
+87.91
+83.79
+83.94
+94.84
+69.11
+70.67
+90.61
+87.12
+65.39
+PhyxWM
+70.79
+85.30
+84.12
+76.42
+90.55
+59.85
+73.86
+90.24
+91.89
+64.26
+XiaomiAutoWM
+72.04
+85.72
+82.94
+83.17
+94.53
+69.27
+66.40
+89.94
+85.71
+63.94
+Fysiverse-Video
+68.90
+82.68
+83.39
+84.54
+95.05
+63.32
+70.18
+90.34
+79.59
+63.62
+BetaBWM
+66.87
+82.54
+84.77
+82.21
+94.77
+62.26
+70.87
+89.34
+89.08
+63.62
+WMEpivoryn
+67.67
+82.29
+80.34
+79.80
+92.71
+59.33
+67.36
+89.94
+79.32
+62.10
+CoWM
+67.67
+82.25
+80.36
+79.92
+92.51
+58.34
+67.41
+90.19
+79.06
+62.07
+TrivoryxWM
+67.74
+82.35
+77.61
+77.86
+91.25
+53.81
+66.81
+89.78
+73.38
+60.79
+CogVerse
+67.19
+78.93
+84.13
+78.59
+90.96
+64.09
+67.07
+89.53
+74.27
+60.49
+Xi-WM-0.4
+64.08
+76.50
+77.57
+76.00
+90.16
+54.70
+67.83
+88.58
+69.12
+59.81
+LibWM
+63.66
+77.92
+78.24
+75.26
+90.17
+58.95
+64.35
+89.48
+80.45
+59.29
+ActoVision-X
+67.23
+81.04
+82.43
+80.98
+92.92
+60.18
+65.21
+89.44
+67.56
+58.81
+TriCam-Dreamer
+66.69
+80.69
+82.71
+81.37
+93.18
+59.52
+65.36
+89.34
+66.96
+58.62
+MirageFlow-V3
+66.16
+80.29
+82.86
+81.98
+93.56
+59.96
+65.77
+89.08
+65.21
+58.43
+DynaWorld
+66.47
+80.54
+82.46
+81.39
+93.12
+58.67
+64.69
+89.22
+66.50
+58.42
+RopeWM
+61.93
+76.49
+78.93
+76.14
+90.86
+55.48
+62.41
+88.52
+70.08
+57.70
+Ra_1
+61.59
+75.35
+80.69
+77.69
+91.77
+55.75
+61.87
+87.91
+63.16
+57.25
+SD2-WM
+60.52
+75.64
+76.51
+73.96
+88.97
+52.58
+60.14
+88.17
+64.18
+56.38
+LightWM-Alpha
+59.74
+74.89
+74.69
+71.52
+88.06
+51.17
+58.96
+88.56
+61.63
+55.62
+Kimo
+59.30
+75.05
+72.13
+69.88
+87.11
+49.67
+58.27
+88.30
+65.36
+55.01
+Flash-WM
+57.98
+75.41
+73.78
+72.13
+88.49
+61.42
+56.84
+88.74
+45.13
+54.45
+ArmW
+56.57
+75.63
+74.16
+74.71
+89.68
+73.34
+55.08
+88.31
+28.95
+53.88
+WDK-XLAB
+61.28
+76.88
+78.96
+74.81
+89.94
+51.46
+50.62
+88.06
+31.84
+53.75
+Ennerverse-AC
+64.61
+76.97
+81.42
+75.25
+89.70
+43.67
+38.80
+87.73
+30.11
+53.70
+DreamDojo
+59.78
+71.58
+77.14
+73.26
+88.19
+47.82
+49.72
+88.28
+30.73
+51.72
+Dream
+46.60
+63.46
+47.16
+37.82
+40.46
+41.04
+74.01
+87.79
+0.79
+49.88
+WMxel
+46.35
+63.28
+46.94
+37.30
+39.83
+41.22
+73.45
+87.20
+0.93
+49.56
+LatentGrip
+45.45
+60.01
+47.22
+37.81
+40.48
+41.04
+70.33
+85.54
+0.67
+49.24
+Act-Cosmos
+42.76
+48.60
+48.56
+35.69
+30.45
+34.66
+83.63
+84.72
+0.00
+48.93
+Motus
+60.13
+76.31
+63.68
+67.56
+87.22
+45.33
+52.28
+86.54
+10.24
+42.35
+Genie Envisioner
+58.74
+74.44
+69.40
+57.13
+77.93
+36.72
+20.20
+79.30
+0.02
+40.73
+Ctrl-World
+46.39
+64.62
+46.44
+63.69
+82.46
+40.90
+38.90
+81.94
+10.32
+38.98
+KineWorld
+59.31
+78.35
+31.94
+64.90
+86.23
+36.53
+27.50
+84.72
+1.77
+38.39
+Bold and underlined scores denote first and second place, respectively, among all 36 models; ties receive the same marking. Rows follow
+descending TWB-Score. Cons. denotes Consistency. Norm. PSNR denotes Normalized PSNR. All scores are on a 0–100 scale (higher is better).
+
+
+CausalWM
+34
+Table A2. Complete TriWorldBench leaderboard (part 2 of 2), reporting all 36 models from the Sep. 11, 2026
+snapshot. TWB-Score is reproduced from the official leaderboard.
+Model
+Interact.
+Quality
+Persp.
+State
+Align.
+Flow
+Score
+Traj.
+Accuracy
+Subject
+Cons.
+Bkgd.
+Cons.
+Photo.
+Smooth.
+Image
+Quality
+Aesthetic
+Quality
+TWB-
+Score
+CWM
+31.26
+91.16
+61.01
+22.99
+42.98
+84.55
+75.54
+30.28
+43.24
+25.76
+66.04
+dream4act
+36.08
+86.51
+60.73
+24.10
+40.16
+83.27
+76.01
+35.36
+37.60
+25.24
+65.66
+BWM
+33.59
+87.20
+61.42
+20.48
+41.97
+84.20
+70.29
+33.95
+38.71
+24.13
+65.54
+WoVR Plus
+28.76
+85.49
+60.91
+24.85
+45.27
+84.22
+75.19
+32.90
+36.22
+26.06
+65.39
+PhyxWM
+28.41
+86.19
+60.80
+20.34
+45.28
+84.30
+75.12
+35.32
+38.13
+23.99
+64.26
+XiaomiAutoWM
+29.66
+78.28
+60.84
+23.18
+42.85
+83.61
+75.23
+33.34
+33.63
+24.50
+63.94
+Fysiverse-Video
+32.19
+83.86
+60.82
+22.16
+37.40
+83.65
+75.35
+35.63
+36.17
+23.62
+63.62
+BetaBWM
+33.14
+83.77
+60.14
+21.00
+34.67
+83.38
+75.22
+35.40
+36.42
+22.87
+63.62
+WMEpivoryn
+27.21
+84.90
+60.57
+20.21
+35.90
+84.06
+73.58
+36.22
+34.53
+23.98
+62.10
+CoWM
+27.46
+85.21
+60.68
+19.59
+35.98
+84.21
+73.03
+36.61
+34.85
+23.96
+62.07
+TrivoryxWM
+26.53
+83.80
+60.81
+18.29
+34.59
+83.77
+72.94
+37.73
+33.15
+22.89
+60.79
+CogVerse
+28.59
+76.80
+60.04
+17.56
+29.53
+83.64
+72.68
+36.01
+27.82
+21.86
+60.49
+Xi-WM-0.4
+27.58
+81.87
+61.05
+23.71
+30.10
+82.60
+75.37
+28.88
+38.45
+22.21
+59.81
+LibWM
+27.00
+72.82
+60.58
+17.38
+30.06
+83.61
+74.45
+35.59
+25.68
+20.79
+59.29
+ActoVision-X
+30.38
+77.73
+61.75
+17.68
+28.46
+82.89
+58.37
+23.33
+28.20
+21.62
+58.81
+TriCam-Dreamer
+30.61
+76.96
+61.66
+17.77
+26.73
+82.84
+58.76
+22.99
+28.14
+21.44
+58.62
+MirageFlow-V3
+31.00
+76.82
+61.81
+17.54
+26.34
+82.83
+56.86
+23.09
+27.64
+21.33
+58.43
+DynaWorld
+31.36
+76.90
+61.81
+17.94
+26.28
+82.84
+57.94
+22.89
+27.61
+21.31
+58.42
+RopeWM
+27.26
+71.35
+60.32
+16.07
+24.16
+82.94
+73.24
+34.66
+25.51
+19.95
+57.70
+Ra_1
+26.23
+73.22
+60.45
+15.88
+19.76
+83.89
+71.46
+35.73
+25.38
+20.06
+57.25
+SD2-WM
+25.49
+70.58
+60.71
+15.19
+21.65
+83.32
+72.76
+36.47
+24.93
+19.45
+56.38
+LightWM-Alpha
+24.98
+68.27
+60.37
+13.94
+20.18
+82.15
+74.62
+34.38
+29.59
+19.08
+55.62
+Kimo
+24.60
+66.87
+60.46
+14.52
+20.79
+83.83
+71.33
+36.13
+22.76
+18.79
+55.01
+Flash-WM
+26.91
+64.92
+61.18
+11.26
+18.15
+80.16
+80.67
+28.79
+24.03
+18.56
+54.45
+ArmW
+27.69
+63.66
+60.84
+6.50
+16.08
+77.35
+89.23
+19.27
+27.88
+18.77
+53.88
+WDK-XLAB
+26.45
+68.43
+62.41
+21.86
+16.89
+75.14
+82.97
+24.79
+20.12
+18.34
+53.75
+Ennerverse-AC
+26.17
+72.17
+63.03
+35.39
+16.38
+74.09
+81.35
+23.20
+22.00
+18.23
+53.70
+DreamDojo
+28.28
+59.39
+60.76
+6.52
+16.61
+77.37
+89.29
+15.86
+24.45
+17.58
+51.72
+Dream
+69.14
+88.63
+58.92
+7.53
+11.15
+80.52
+72.31
+56.60
+37.85
+25.98
+49.88
+WMxel
+67.73
+88.96
+59.25
+7.76
+11.05
+80.46
+71.10
+55.58
+37.23
+26.09
+49.56
+LatentGrip
+66.16
+88.85
+59.24
+5.06
+11.09
+81.64
+68.70
+60.37
+40.17
+25.66
+49.24
+Act-Cosmos
+71.34
+90.43
+58.09
+6.88
+13.28
+74.25
+76.87
+60.21
+40.20
+29.04
+48.93
+Motus
+25.00
+44.20
+59.31
+0.80
+13.77
+77.37
+1.00
+1.31
+16.08
+16.44
+42.35
+Genie Envisioner
+20.10
+87.91
+59.28
+0.40
+0.84
+91.40
+1.07
+4.08
+19.36
+15.57
+40.73
+Ctrl-World
+24.19
+45.15
+60.47
+21.29
+6.09
+77.05
+49.02
+12.44
+18.37
+14.92
+38.98
+KineWorld
+22.00
+52.55
+59.19
+0.25
+4.08
+84.06
+0.73
+2.21
+17.60
+15.42
+38.39
+Bold and underlined scores denote first and second place, respectively, among all 36 models; ties receive the same marking. Rows follow
+descending TWB-Score. Cons. denotes Consistency. Align. = Alignment; Interact. = Interaction; Persp. = Perspective; Traj. = Trajectory;
+Bkgd. = Background; Photo. Smooth. = Photometric Smoothness. All scores are on a 0–100 scale (higher is better).
+
+
+CausalWM
+35
+B
+Detailed PAI-Bench-G Robot Domain (RO) Results
+Table A3. Locally evaluated RO subcategory scores on PAI-Bench-G, grouped by the original question labels.
+CausalWM (CWM) and Cosmos3-Super are evaluated using the official evaluation protocol with Qwen3-VL-
+235B-A22B-Instruct [4] as judge. Subcategory scores report mean per-video Visual Question Answering (VQA)
+accuracy (%) over questions of the corresponding type, averaged across samples containing that type and five
+seeds. Overall RO uses all question types. Scores are reported on a 0–100 scale.
+Breakdown by original question type
+Question type
+Samples
+Questions
+Cosmos3-Super
+CWM (Ours)
+Physics
+Attributes
+102
+122
+95.1
+94.6
+Object Permanence
+73
+79
+85.6
+86.8
+States
+87
+107
+90.0
+92.1
+Space
+Geometry
+58
+74
+94.7
+91.2
+Interaction
+99
+130
+91.7
+91.3
+Relationship
+99
+126
+90.6
+94.8
+Time
+Action
+107
+130
+89.3
+86.6
+Camera
+62
+65
+92.7
+93.9
+Order
+67
+80
+86.6
+83.9
+Overall RO
+174
+913
+89.7
+89.9

@@ -1,0 +1,266 @@
+Title: FRESHLATENT: Channel-Aware Latent Adaptation for Resource-Constrained Embodied VLM Perception
+
+URL Source: https://arxiv.org/pdf/2609.30629v1
+
+Published Time: Mon, 28 Sep 2026 00:21:58 GMT
+
+Number of Pages: 5
+
+Markdown Content:
+# FRESHLATENT: CHANNEL-AWARE LATENT ADAPTATION FOR RESOURCE-CONSTRAINED EMBODIED VLM PERCEPTION 
+
+# Rajat Bhattacharjya 1, Minwoo Kim 2, Arnab Sarkar 3, Tamoghno Das 1,Sing-Yao Wu 1, Eli Bozorgzadeh 1, Marco Levorato 1, Nikil Dutt 1
+
+1University of California, Irvine, USA; 2Kookmin University, Seoul, South Korea 
+
+3Indian Institute of Technology, Kharagpur, India 
+
+# Corresponding author: rajatb1@uci.edu 
+
+ABSTRACT 
+
+Mission-critical UAVs increasingly rely on split vision-language model (VLM) perception under tight onboard-resource and wireless-communication constraints. However, corruption of transmitted intermediate features creates a deployment mismatch for clean-trained split interfaces, while stronger channel-aware codecs can impose substantial onboard cost. We present FreshLatent ,a lightweight channel-aware latent adapter that trains a power-normalized encoder–decoder through wireless corruption while keeping the surrounding VLM frozen. We formulate deployment around a mission-conditioned perception requirement and embedded interface cost, linking channel quality and communication budget to the operating conditions under which perception remains usable. At 0 dB and the tightest communication budget, FreshLatent 
+
+improves gIoU and cIoU over clean split compression by 20.79 and 20.87 points, respectively. At the most adverse evaluated SNR (0 dB), across all three communication budgets, FreshLatent 
+
+recovers 63.5–69.1% of the gIoU improvement achieved by a much heavier, range-trained feature-JSCC codec. On an NVIDIA Jetson AGX Xavier in 10-W mode, FreshLatent uses 37–40 × fewer encoder parameters, 7.7–9.9 × lower edge-interface latency, and 8.8–10.0 × lower edge-interface energy than the heavier codec. To-gether, these results show that lightweight channel-aware adaptation can recover a substantial fraction of the robustness of a much larger communication interface while broadening quality-valid operation under constrained wireless conditions. 
+
+Index Terms — Embodied VLM, Split Computing, Channel-Aware Adaptation, Reconstruction Learning, Human-Supervised Autonomy 
+
+1. INTRODUCTION 
+
+Mission-critical UAVs, such as those used in disaster response, are increasingly moving from passive image collection toward operator-guided semantic perception [1–5]. An operator may request “Find passable routes through the flooded area” or “Segment damaged re-gions near the collapsed structure,” using the returned spatial evi-dence to guide mission-level decisions. As illustrated in Fig. 1(a), such systems therefore require query-conditioned perception that re-mains sufficiently reliable for human-supervised operation. Vision-language models (VLMs) provide a natural interface for such perception, but their computation and memory requirements 
+
+This work has been submitted to the IEEE for possible publication. Copyright may be transferred without notice, after which this version may no longer be accessible. Authors’ version posted for personal use and not for redistribution. 
+
+Fig. 1: Motivation for FreshLatent . (a) Mission-driven UAVs rely on query-conditioned semantic perception. (b) Onboard resource constraints motivate UAV–server split VLM execution. (c) Split inference couples on-board interface cost, communication budget, and wireless channel quality. (d) Channel corruption can degrade downstream perception and render the re-turned evidence insufficient for the required task quality, motivating channel-aware latent adaptation. 
+
+challenge fully onboard deployment [6,7]. Split computing [8,9] of-fers an alternative in which the UAV performs early visual process-ing and transmits an intermediate representation to a remote server for downstream reasoning and segmentation (Fig. 1(b)–(c)). Unlike conventional image offloading, the wireless link now carries an in-ternal model representation that must remain compatible with the downstream VLM. Reducing its dimensionality lowers communica-tion and interface cost, but channel corruption before reconstruction can propagate through the frozen downstream model and degrade the returned segmentation (Fig. 1(d)). Existing split-computing bottlenecks primarily optimize inter-mediate representations for clean transfer [1, 10], while channel-aware representation learning and joint source–channel coding (JSCC) [11, 12] improve robustness to wireless distortion. Re-cent edge–cloud VLM systems further compress or progressively refine intermediate visual representations under communication con-straints [13,14]. However, a resource-constrained split VLM raises a complementary question: how can an existing lightweight model in-terface be made robust to wireless corruption without substantially increasing edge overhead? A more expressive channel-aware codec may improve robustness, but then gains may also reflect additional codec capacity and computation. We present FreshLatent , a lightweight channel-aware adap-tation of the split-VLM interface. Rather than increasing codec ca-arXiv:2609.30629v1 [eess.SP] 24 Sep 2026 Fig. 2: Overview of FreshLatent in the split LISA pipeline. The UAV extracts an intermediate SAM feature F and transmits a compressed latent          
+
+> zover the wireless link. The server reconstructs ˜F, which is consumed together with the operator query by the frozen downstream LISA pipeline.
+> FreshLatent adapts only the communication interface spanning 4–6;the surrounding perception pipeline remains unchanged.
+
+pacity, FreshLatent trains a power-normalized latent encoder– decoder through wireless corruption to reconstruct the pretrained in-termediate representation while leaving the surrounding VLM un-changed. This lets us separate two sources of robustness: adaptation of an existing lightweight interface to the channel and additional capacity from a heavier feature-JSCC codec. We further associate downstream perception with a mission-dependent minimum quality requirement, allowing the measured channel–communication trade-off to be interpreted together with onboard codec cost. Our contributions are threefold: (i) we formulate wireless split-VLM operation through a mission-conditioned perception requirement and embedded resource feasibility; (ii) we develop 
+
+FreshLatent , a lightweight channel-aware adaptation of a frozen VLM interface; and (iii) we show that, under matched range training, a lightweight channel-aware interface recovers a substantial fraction of the poor-channel robustness gain of a much larger feature-JSCC codec while requiring substantially lower embedded interface cost. 
+
+2. SYSTEM MODEL AND PROBLEM FORMULATION 
+
+We consider the human-supervised split-VLM setting in Fig. 2, where a resource-constrained UAV provides query-conditioned spa-tial evidence to a remote operator. The UAV performs early visual processing and transmits an intermediate representation over a wire-less link, while a remote server completes reasoning and segmenta-tion. Since this intermediate representation is consumed internally by the downstream VLM, channel quality, communication demand, and onboard resource cost jointly shape whether an operating point is suitable for the mission. 
+
+2.1. Operator-Guided Split VLM Perception 
+
+Let x denote the UAV image ( 1 ) and q a mission-specific operator query ( 7 ) . The onboard visual prefix Epre ( 2 ) produces the split feature 
+
+F = Epre (x), F ∈ RH×W ×d, (1) where H, W , and d denote its spatial and channel dimensions. At latent rate r, a rate-specific encoder ( 4 ) maps F to 
+
+z = fθr (F ), z ∈ RH×W ×dz , dz = ⌊rd ⌋, (2) where a separate encoder–decoder pair is used for each supported latent rate. The latent is power-normalized and transmitted through the wireless link ( 5 ) , after which the server-side decoder ( 6 ) re-constructs ˜F = gϕr (H (P(z); γ, ω )) , (3) where γ denotes channel SNR and ω the stochastic channel realiza-tion. The reconstructed feature, operator query, and unchanged aux-iliary representation c ( 3 ) are consumed by the frozen server-side VLM ( 8 ) –( 10 ) as ˆm = Gserver ( ˜F , c, q ), where ˆm is the query-conditioned segmentation presented to the operator ( 11 ) . Unlike image offloading, the wireless link therefore carries an 
+
+internal model representation : distortion of z can alter ˜F and prop-agate through the frozen downstream computation. For the spatially preserving latent used by FreshLatent , each real-valued latent element occupies one real channel use, giving 
+
+K(r) = HW d z = HW ⌊rd ⌋. (4) We use K as the common communication-budget variable when comparing different transmission architectures; methods operating on images or other representations are matched by channel uses rather than by the feature-specific rate r.
+
+2.2. Mission-Conditioned Task Validity 
+
+Let QM (K, γ ) denote the downstream perception quality of method 
+
+M under communication budget K and channel SNR γ. Since we do not directly measure operator decisions or mission success, we model mission context μ through a semantic utility Uμ(Q), instanti-ated as a minimum perception requirement: 
+
+Uμ(Q) = 1[Q ≥ τμ] , (5) where τμ denotes the minimum acceptable perception quality. Rather than assigning a universal value to τμ, we evaluate the quality requirement across a range of representative thresholds. Resource feasibility must also hold. Let CM (K) denote the on-board interface cost of method M at communication budget K, and let Bμ denote the corresponding deployment resource budget. The cost vector may include interface parameter footprint, codec latency, and codec energy, with ⪯ denoting component-wise satisfaction of these resource limits. We define a task-valid operating point as 
+
+V M (K, γ ; μ) = Uμ
+
+
+
+QM (K, γ )
+
+
+
+1
+
+h
+
+CM (K) ⪯ Bμ
+
+i
+
+. (6) This formulation separates the two conditions required for de-ployment: sufficient perception quality and feasible onboard inter-face cost. In Sec. 4.3, we evaluate the quality component across representative τμ, while Sec. 4.4 measures CM (K). A specific de-ployment can combine these measurements with its own resource budget Bμ to determine task-valid operating points. 3. FRESHLATENT : CHANNEL-AWARE LATENT ADAPTATION 
+
+FreshLatent adapts the communication interface ( 4 ) –( 6 ) in Fig. 2, while the surrounding SAM and LISA components remain frozen. The interface compresses the intermediate visual representa-tion, transports it through the wireless channel, and reconstructs the feature expected by the unchanged downstream VLM. 
+
+3.1. Lightweight Latent Interface 
+
+We split the SAM [15] ViT-H image encoder after its first trans-former block, following [1]. For each supported latent rate r, a sep-arate lightweight bottleneck compresses F ∈ RH×W ×d to dz =
+
+⌊rd ⌋ channels. The encoder and decoder apply shared linear pro-jections independently at each spatial location, zi,j = We,r Fi,j 
+
+and ˜Fi,j = Wd,r ˜zi,j , where We,r ∈ Rdz ×d and Wd,r ∈ Rd×dz .Because the projection acts only along the channel dimension, the 
+
+H × W spatial organization of the pretrained SAM feature is pre-served while reducing the transmitted representation size. Before transmission, the latent is normalized to satisfy a unit average-power constraint: 
+
+¯z = P(z) = pK(r) z
+
+∥z∥2
+
+, 1
+
+K(r) ∥¯z∥22 = 1 , (7) where K(r) is defined in Eq. (4). The received latent is ˜z =
+
+H(¯ z; γ, ω ); for AWGN, ˜z = ¯ z +n, where n ∼ N 
+
+
+
+0, 10 −γdB /10 I
+
+
+
+.The server-side linear decoder then maps ˜z back to the feature dimensionality expected by the frozen post-split computation. Each real latent element is counted as one channel use. 
+
+3.2. Channel-Aware Reconstruction Learning 
+
+A clean-trained split bottleneck learns to reconstruct F without ex-posing its latent representation to wireless corruption. At deploy-ment, however, the decoder operates on the channel-corrupted latent 
+
+˜z. FreshLatent addresses this mismatch by placing the wireless channel directly inside the reconstruction path during training. For each rate r, the latent encoder and decoder are optimized as 
+
+(θ∗ 
+
+> r
+
+, ϕ ∗ 
+
+> r
+
+) = arg min  
+
+> θr,ϕ r
+
+EF,γ tr ,ω 
+
+ 1
+
+HW d ˜F − F 2
+
+> F
+
+
+
+, (8) where ˜F is obtained through the channel-aware path above, γtr de-notes the training SNR, and ω denotes the sampled channel realiza-tion. Only the latent encoder and decoder are optimized; the feature extractor and downstream VLM remain frozen. The reconstruction target is the original pretrained feature 
+
+F . Thus, rather than changing the downstream reasoning model, 
+
+FreshLatent learns a channel-aware interface whose recon-structed output remains compatible with the internal representation expected by the frozen VLM. The distribution of γtr determines the channel conditions ob-served during training. For FL-Fixed , training is concentrated at 13 dB. The primary FreshLatent model instead samples γtr 
+
+across the predefined training range. For each latent rate, one range-trained FreshLatent checkpoint is evaluated across all channel conditions. For comparison, SNR-Specialist is formed from in-dependently trained fixed-SNR checkpoints, selecting the best avail-able specialist at each evaluation SNR. It therefore measures how closely range training approaches condition-specific specialization at each latent rate. 
+
+4. EXPERIMENTS AND EVALUATION 4.1. Experimental Setup (a) Model and datasets. We use LISA-7B [16] with SAM ViT-H [15]. The latent interfaces are trained on ADE20K [17] for 24 epochs using AdamW [18] (learning rate 6 × 10 −5, batch size 16), while the surrounding VLM remains frozen. Downstream reasoning segmentation is evaluated using gIoU and cIoU on the 200-image ReasonSeg validation set [16]. 
+
+(b) Split configuration. Following [1], we split the SAM image encoder after its first transformer block, yielding F ∈ R64 ×64 ×1280 .The reconstructed feature is passed to the remaining frozen LISA pipeline. 
+
+(c) Compared methods. We compare FreshLatent with the architecture-matched Clean bottleneck, the fixed-13 dB FL-Fixed 
+
+ablation, and the SNR-Specialist reference. We further com-pare with FFMNet-JSCC , adapted from the intermediate-feature JSCC architecture of [19] to the same SAM split and matched channel-use budgets, and FFMNet-JSCC-Range , which uses the same FFMNet-JSCC architecture but is trained over the same 
+
+U[0 , 18] dB range as FreshLatent . FFMNet-JSCC-Range 
+
+provides the primary heavier-codec comparison under matched range training, while the fixed-13 dB FFMNet-JSCC variant is retained to isolate the effect of range training at unchanged codec capacity. We also include DeepJSCC-Image [11] and HEVC [20] image transmission. 
+
+(d) Communication and channel conditions. We evaluate rates 
+
+r = {0.05 , 0.10 , 0.25 }, corresponding to K = {0.262 , 0.524 , 1.311 }× 
+
+10 6 real channel uses per image. All methods are evaluated over AWGN SNRs γ ∈ {0, 3, 6, 9, 12 , 15 , 18 , 21 , 25 } dB at matched 
+
+K. Training SNRs are U[0 , 18] dB per batch for FreshLatent 
+
+and FFMNet-JSCC-Range , {1, 4, 7, 13 , 19 } dB for the SNR-Specialist bank, and 13 dB for the remaining channel-aware methods. Additionally, at r = 0 .10 , we evaluate the AWGN-trained 
+
+FreshLatent under unseen Rayleigh fading without retraining. 
+
+(e) Embedded profiling. We measure codec latency and energy on an NVIDIA Jetson AGX Xavier [21] in MODE_10W , a representative power-constrained embedded operating mode, with latency reported as the median of 20 runs. 
+
+4.2. Matched-Budget Perception Robustness (a) Benefit of channel-aware adaptation. Fig. 3 shows that the gain over clean-trained compression is largest when both chan-nel quality and communication budget are constrained. At K =0.262 × 10 6 and 0 dB, FreshLatent improves gIoU by 20.79 points and cIoU by 20.87 points over Clean . As the communica-tion budget increases, this gap narrows; at K = 1 .311 × 10 6, the corresponding 0-dB gIoU gain is 8.05 points. Thus, channel-aware adaptation is most beneficial in the communication-stressed regime. 
+
+(b) Range training versus specialization. For each latent rate, a single range-trained FreshLatent checkpoint is evaluated across all evaluated AWGN conditions. Across the resulting 27 (K, γ ) operating points, its mean absolute difference from 
+
+SNR-Specialist is only 0.36 gIoU and 0.57 cIoU points, and it achieves higher gIoU at 8 points. Additionally, under unseen Rayleigh fading, the AWGN-trained FreshLatent shows partial cross-channel transfer, with average degradation of 7.28 gIoU and 8.92 cIoU points relative to AWGN over 0–25 dB and gaps within 6.8 and 7.0 points, respectively, over 7–11 dB. 
+
+(c) Adaptation versus codec capacity. FFMNet-JSCC provides additional robustness at several poor-channel operating points, showing that greater codec capacity can further improve percep-tion quality. At 0 dB, FL-Fixed , trained at the same 13 dB SNR 0 6 12 18 25 0.30.40.50.60.70.8
+
+SNR (dB) gIoU (a) K=0 .262 M    
+
+> 0612 18 25
+
+SNR (dB) (b) K=0 .524 M    
+
+> 0612 18 25
+
+SNR (dB) (c) K=1 .311 M    
+
+> 0612 18 25 0.40.50.60.70.80.9
+
+SNR (dB) cIoU (d) K=0 .262 M    
+
+> 0612 18 25
+
+SNR (dB) (e) K=0 .524 M    
+
+> 0612 18 25
+
+SNR (dB) (f) K=1 .311 M
+
+Clean FL-Fixed FreshLatent SNR-Specialist FFMNet-JSCC FFMNet-JSCC-Range DeepJSCC-Image HEVC 
+
+Fig. 3: Reasoning-segmentation quality under matched communication budgets. Columns correspond to K = 0 .262 , 0.524 , and 1.311 × 10 6 channel uses per image; the upper and lower rows report gIoU and cIoU [16], respectively. HEVC fails to decode below 13 dB (gIoU 0.06 , cIoU 0.12 ), so its curve drops below the plotted range. FreshLatent improves gIoU and cIoU over Clean by 20.79 and 20.87 points at 0 dB and K = 0 .262 M. 
+
+as FFMNet-JSCC , recovers approximately 56–63% of its gIoU improvement over Clean in the low- and medium-budget regimes. Under matched range training, which controls for channel exposure, 
+
+FreshLatent recovers 63.5–69.1% of the gIoU improvement achieved by FFMNet-JSCC-Range over Clean across all three budgets at 0 dB. Within the heavier codec, range training shifts per-formance toward poor-channel conditions: FFMNet-JSCC-Range 
+
+exceeds its fixed-13 dB counterpart at 8 of the 9 points below 9 dB, ties at the remaining point, and is lower at all 18 points at or above 9 dB, with a maximum gain of 3.43 gIoU points at 0 dB and the tightest budget. Sec. 4.4 examines the interface cost required for this additional robustness. 
+
+4.3. Mission-Conditioned Quality-Valid Region 
+
+We next evaluate the quality component of Eq. (6), instantiating Q
+
+with gIoU. Fig. 4 reports the fraction of the evaluated (K, γ ) points satisfying five representative gIoU requirements: 0.60, 0.64, 0.68, 0.72, and 0.76. Across these requirements, FreshLatent ex-pands the quality-valid region over Clean by 3.7–11.1 percentage points. At τμ = 0 .72 and 15 dB, it meets the same requirement with K = 0 .524 × 10 6 rather than 1.311 × 10 6 channel uses, re-ducing the minimum tested communication budget by 60%. Overall, these results show that FreshLatent broadens the set of channel– communication conditions that satisfy mission-conditioned percep-tion requirements. 
+
+4.4. Embedded Interface Cost Codec overhead. FreshLatent uses 37–40 × fewer encoder parameters (81 .9–409 .6 × 10 3 vs. 3.01 –16 .39 × 10 6), 7.7–9.9 ×
+
+lower interface latency (3.79 –14 .95 ms vs. 29 .21 –147 .93 ms), and 8.8–10.0 × lower interface energy (15 .6–71 .0 mJ vs. 136 .7–
+
+713 .1 mJ) than the heavier FFMNet-JSCC codec across the three budgets. The fixed- and range-trained variants share the same archi-tecture and therefore the same embedded interface cost. Thus, the additional robustness of the heavier same-split codec comes with         
+
+> 0.60 0.64 0.68 0.72 0.76 025 50 75 100
+> gIoU requirement τμ
+> Quality-valid points (%)
+> Clean FreshLatent FFMNet-JSCC FFMNet-JSCC-Range DeepJSCC-Image
+
+Fig. 4: Fraction of the 27 evaluated (K, γ ) points satisfying selected gIoU requirements τμ. FL-Fixed and SNR-Specialist are omitted be-cause they serve as an ablation and condition-specific reference, respectively. 
+
+HEVC is omitted because decoding fails below 13 dB, making its cover-age dominated by decoder availability rather than the quality requirement. 
+
+FreshLatent increases quality-valid coverage over Clean by 3.7–11.1 percentage points across all shown requirements. 
+
+substantially greater embedded cost, characterizing the CM (K)
+
+term in Eq. (6). 
+
+Takeaways. The results reveal three effects. First, at matched channel-use budgets, Clean achieves greater quality-valid cover-age than DeepJSCC-Image for all evaluated requirements ex-cept τμ = 0 .60 . Second, under matched range training at 0 dB, 
+
+FreshLatent recovers 63.5–69.1% of the gIoU improvement achieved by the substantially heavier FFMNet-JSCC-Range 
+
+codec across the three communication budgets. Finally, these robustness gains translate into a broader quality-valid channel– communication region, enabling FreshLatent to satisfy mission-conditioned perception requirements across more constrained oper-ating conditions. 
+
+5. CONCLUSION AND FUTURE WORK 
+
+We presented FreshLatent , a lightweight channel-aware adapta-tion of the communication interface in split embodied VLMs. Under matched range training, FreshLatent recovers a substantial frac-tion of the poor-channel robustness gain of a heavier feature-JSCC codec while expanding the quality-valid channel–communication re-gion over clean split inference. On an NVIDIA Jetson AGX Xavier, 
+
+FreshLatent uses 37–40 × fewer encoder parameters, 7.7–9.9 ×
+
+lower interface latency, and 8.8–10.0 × lower interface energy than the heavier same-split alternative. These results show that adapt-ing a lightweight split interface to wireless corruption can provide substantial robustness gains without a much heavier codec. Future work will move beyond static interface adaptation toward runtime communication–computation control under changing operating con-ditions [22] and selective fallback when communication-dependent reasoning becomes unreliable [23], together with operator-level evaluation. 
+
+6. REFERENCES 
+
+[1] Rajat Bhattacharjya, Sing-Yao Wu, Hyunwoo Oh, Chaewon Nam, Suyeon Koo, Mohsen Imani, Elaheh Bozorgzadeh, and Nikil Dutt, “Avery: Intent-driven adaptive vlm split comput-ing via embodied self-awareness for efficient disaster response systems,” arXiv preprint arXiv:2511.18151 , 2025. [2] Fernando Cladera, Zachary Ravichandran, Jason Hughes, Varun Murali, Carlos Nieto-Granda, M Ani Hsieh, George J Pappas, Camillo J Taylor, and Vijay Kumar, “Air-ground col-laboration for language-specified missions in unknown envi-ronments,” IEEE Transactions on Field Robotics , 2025. [3] Yasheerah Yaqoot, Muhammad Ahsan Mustafa, Oleg Saut-enkov, Artem Lykov, Valerii Serpiva, and Dzmitry Tset-serukou, “Uav-vlrr: Vision-language informed nmpc for rapid response in uav search and rescue,” in 2025 IEEE Intelligent Vehicles Symposium (IV) , 2025, pp. 1195–1200. [4] Shuyan Ke, Yifan Mei, Changli Wu, Yonghan Zheng, Jiayi Ji, Liujuan Cao, and Rongrong Ji, “Pixdlm: A dual-path mul-timodal language model for uav reasoning segmentation,” in 
+
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , 2026, pp. 26165–26175. [5] Rajat Bhattacharjya, Yoomee Jung, Minwoo Kim, Sing-Yao Wu, Eli Bozorgzadeh, Nalini Venkatasubramanian, and Nikil Dutt, “Floodreasonbench: Benchmarking vlm reasoning seg-mentation for embodied flood response at the edge,” arXiv preprint arXiv:2608.15410 , 2026. [6] Jun Zhang, Yicheng Ji, Feiyang Ren, Yihang Li, Bowen Zeng, Zonghao Chen, Ke Chen, Lidan Shou, Gang Chen, and Huan Li, “Efficient inference for large vision-language models: Bot-tlenecks, techniques, and prospects,” in Findings of the Asso-ciation for Computational Linguistics: ACL 2026 , 2026, pp. 21036–21066. [7] Zongxia Li, Xiyang Wu, Hongyang Du, Huy Nghiem, and Guangyao Shi, “Benchmark evaluations, applications, and challenges of large vision language models: A survey,” arXiv preprint arXiv:2501.02189 , 2025. [8] Yoshitomo Matsubara, Marco Levorato, and Francesco Restuc-cia, “Split computing and early exiting for deep learning ap-plications: Survey and research challenges,” ACM Computing Surveys , vol. 55, no. 5, pp. 1–30, Dec. 2022. [9] Arian Bakhtiarnia, Nemanja Miloševi´ c, Qi Zhang, Dragana Bajovi´ c, and Alexandros Iosifidis, “Dynamic split computing for efficient deep edge intelligence,” in ICASSP 2023-2023 IEEE International Conference on Acoustics, Speech and Sig-nal Processing (ICASSP) . IEEE, 2023, pp. 1–5. [10] Yoshitomo Matsubara, Davide Callegaro, Sameer Singh, Marco Levorato, and Francesco Restuccia, “Bottlefit: Learn-ing compressed representations in deep neural networks for effective and efficient split computing,” in 2022 IEEE 23rd International Symposium on a World of Wireless, Mobile and Multimedia Networks (WoWMoM) . IEEE, 2022, pp. 337–346. [11] Eirina Bourtsoulatze, David Burth Kurka, and Deniz Gündüz, “Deep joint source-channel coding for wireless image trans-mission,” IEEE Transactions on Cognitive Communications and Networking , vol. 5, no. 3, pp. 567–579, Sept. 2019. [12] Deniz Gündüz, Michèle A Wigger, Tze-Yang Tung, Ping Zhang, and Yong Xiao, “Joint source–channel coding: Funda-mentals and recent progress in practical designs,” Proceedings of the IEEE , 2024. [13] Cyril Shih-Huan Hsu, Wig Yuan-Cheng Cheng, and Chrysa Papagianni, “Progressive semantic communication for ef-ficient edge-cloud vision-language models,” arXiv preprint arXiv:2604.26508 , 2026. [14] Reza Heidari, Hamed R Tavakoli, and Juho Kannala, “Com-pressing ai traffic: Standardized neural network coding of visual-token representations in split vision-language infer-ence,” arXiv preprint arXiv:2609.01200 , 2026. [15] Alexander Kirillov, Eric Mintun, Nikhila Ravi, Hanzi Mao, Chloe Rolland, Laura Gustafson, Tete Xiao, Spencer White-head, Alexander C Berg, Wan-Yen Lo, et al., “Segment any-thing,” in Proceedings of the IEEE/CVF international confer-ence on computer vision , 2023, pp. 4015–4026. [16] Xin Lai, Zhuotao Tian, Yukang Chen, Yanwei Li, Yuhui Yuan, Shu Liu, and Jiaya Jia, “Lisa: Reasoning segmentation via large language model,” arXiv preprint arXiv:2308.00692 ,2023. [17] Bolei Zhou, Hang Zhao, Xavier Puig, Tete Xiao, Sanja Fidler, Adela Barriuso, and Antonio Torralba, “Semantic understand-ing of scenes through the ade20k dataset,” International Jour-nal of Computer Vision , vol. 127, no. 3, pp. 302–321, 2019. [18] Ilya Loshchilov and Frank Hutter, “Decoupled weight decay regularization,” arXiv preprint arXiv:1711.05101 , 2017. [19] Mengyang Wang, Zhicong Zhang, Jiahui Li, Mengyao Ma, and Xiaopeng Fan, “Deep joint source-channel coding for multi-task network,” IEEE Signal Processing Letters , vol. 28, pp. 1973–1977, 2021. [20] Vivienne Sze, Madhukar Budagavi, and Gary J Sullivan, “High efficiency video coding (hevc),” Integrated circuit and systems, algorithms and architectures , vol. 39, no. 40, pp. 2–7, 2014. [21] NVIDIA, “Jetson agx xavier series,” https://www. nvidia.com/en-us/autonomous-machines/ embedded-systems/jetson-agx-xavier/ , Ac-cessed: 2026-09-23. [22] Rajat Bhattacharjya, Arnab Sarkar, Ish Kool, Sabur Baidya, and Nikil Dutt, “Access-av: Adaptive communication-computation codesign for sustainable autonomous vehicle lo-calization in smart factories,” ACM Trans. Embed. Comput. Syst. , vol. 25, no. 1, Jan. 2026. [23] Rajat Bhattacharjya, Hyeonjong Ju, Sing-Yao Wu, Eli Bo-zorgzadeh, and Nikil Dutt, “Memoguard: An adaptive runtime for guarding against memory traps in communication-limited robot navigation,” arXiv preprint arXiv:2607.15589 , 2026.

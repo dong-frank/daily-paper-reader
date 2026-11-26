@@ -1,0 +1,842 @@
+1
+6G Communication Networks Enabling Embodied
+Agents: Architecture and Prototype
+Lipeng Dai
+, Luping Xiang
+, Senior Member, IEEE, and Kun Yang, Fellow, IEEE
+Abstract—Embodied agents, which couple intelligent decision-
+making with physical actuation in the real world, impose far
+more stringent and heterogeneous communication requirements
+than purely software-based agents. While 6G promises sub-
+millisecond latency, ultra-high reliability, native intelligence, and
+integrated sensing, systematic studies on how to exploit these
+capabilities for embodied agent communication remain limited.
+This article investigates 6G-enabled communication systems for
+embodied agents from both conceptual and engineering per-
+spectives. First, we review the concept, embodiment value of
+embodied agents, and clarify their distinctions from disembodied
+agents. Then, we analyse the symbiotic relationship between
+embodied agents and 6G networks. We highlight how key 6G
+enablers can support the stringent requirements of human-
+robot interaction. Furthermore, we demonstrate the proactive
+role of embodied agents in bolstering communication networks
+through coverage extension, environmental sensing, and physical
+world understanding. Building on these insights, we propose a
+hierarchical communication architecture for human-robot remote
+interaction, comprising a human-intent perception layer, an
+open radio access network (O-RAN)-based transport layer, an
+intelligent intermediary layer, and an embodiment layer. To
+validate its feasibility, we implement an end-to-end prototype
+that integrates a haptic device, an industrial robotic arm, an
+intermediary platform, and a 5G O-RAN testbed. Experimental
+results demonstrate millisecond-level latency and stable closed-
+loop operation, confirming the practicality of the proposed
+architecture and providing a reference for future 6G-embodied
+agent research and industrial deployments.
+I. INTRODUCTION
+C
+OMMUNICATION networks have traditionally been ar-
+chitected around client-server models, with traffic pat-
+terns dominated by north-south flows. In recent years, how-
+ever, the explosive proliferation of connected devices and the
+diversification of service types have resulted in a substantial
+rise in east-west traffic, namely lateral data exchange among
+endpoints and between endpoints and edge nodes, exemplified
+by device state synchronisation and the dissemination of
+collaborative control commands. Concurrently, rapid advances
+in artificial intelligence (AI) are driving the emergence of a
+novel communication paradigm organised around intelligent
+agents [1], [2]. The cooperative communication and data
+exchange among such agents are expected to become the
+principal contributor to future east-west traffic growth, while
+simultaneously accelerating the transition of communication
+paradigms from human-centric to agent-centric designs.
+Lipeng Dai, Luping Xiang, and Kun Yang are with the State Key Laboratory
+of Novel Software Technology, Nanjing University, Nanjing, 210008, China,
+Institute of Intelligent Networks and Communications (NINE), Nanjing Uni-
+versity (Suzhou Campus), Suzhou, 215163, China, email: dlp1022@163.com,
+luping.xiang@nju.edu.cn, kunyang@nju.edu.cn. (Corresponding Author: Lup-
+ing Xiang.)
+Within this paradigm shift, future societies are anticipated
+to be populated by a large number of intelligent agents that
+directly interact with the physical environment, i.e., embodied
+agents. In an era characterised by embodied intelligence, a
+wide spectrum of transformative applications and products will
+be enabled, including intelligent manufacturing systems where
+robotic arms autonomously execute component processing,
+smart homes in which service robots perform cleaning, care-
+giving, and integrated appliance management, and advanced
+healthcare scenarios supporting remote surgical guidance via
+networked diagnostic equipment. The large-scale deployment
+and frequent coordination of embodied agents will further
+amplify east-west traffic volumes and, in parallel, impose strin-
+gent performance requirements on communication networks,
+such as ultra-low latency and high reliability. The evolution
+toward 6G systems offers a critical opportunity to realise the
+intelligent interconnection of embodied agents. Featuring sub-
+millisecond latency, ultra-high reliability, and built-in intel-
+ligence, 6G exhibits technical characteristics that are highly
+congruent with the operational demands of embodied agents.
+Despite this strong technological affinity between embod-
+ied agents and 6G, comprehensive investigations into their
+deep, system-level integration remain limited. Existing studies
+largely concentrate on the collaboration between disembodied
+agents and 6G, with an emphasis on interaction mecha-
+nisms and network architecture design within fully digital
+environments [3]–[5]. Although [6] introduces the AgentNet
+framework, which can in principle accommodate embodied
+agent access, its primary focus lies in the architectural aspects
+of the network rather than in exploring holistic integration
+between embodied agents and 6G. Moreover, while [7] of-
+fers an insightful discussion of the fundamental relationship
+between embodied agents and 6G, its analysis is largely
+prospective in nature, asserting that their convergence is an
+inevitable pathway toward artificial general intelligence (AGI)
+without addressing the key technical challenges associated
+with enabling 6G to support embodied agent operation. A
+detailed comparative analysis of related work is presented in
+Table I.
+Given that embodied agents are realised as physical entities
+that directly interact with their surrounding environment, their
+communication requirements deviate substantially from those
+of purely software-based agents, thereby introducing a series
+of new technical challenges for future intelligent intercon-
+nection scenarios. To fully unlock the potential of hardware-
+based agents and advance the vision of seamless interoper-
+ability between disembodied and embodied agents, this article
+conducts specialised research on communication systems for
+embodied agents. In particular, we first review the definition
+arXiv:2605.23263v1  [cs.RO]  22 May 2026
+
+
+2
+TABLE I
+COMPARISON OF STATE-OF-THE-ART RESEARCH ON 6G-AGENT SYSTEMS
+Literature
+Agent Type
+Focus
+[3]
+Disembodied
+Establishing an intelligent unified network architecture aligned with 6G core metrics.
+[4]
+Disembodied
+Exploring solutions for the appropriate application of LLMs in 6G, and proposing a multi-
+agent system named CommLLM.
+[5]
+Disembodied
+Exploring the challenges of constructing LLM agents in 6G mobile edge computing
+environments, and proposing a split learning system that leverages the collaboration between
+mobile devices and edge servers.
+[6]
+Disembodied
+& embodied
+Exploring the challenges and requirements for constructing agent-based intelligent net-
+works, and proposing a framework named AgentNet to support communication and
+networking among agents, including embodied agents.
+[7]
+Embodied
+Exploring the integration of 6G and embodied agents as a pathway towards achieving AGI.
+This
+article
+Embodied
+Analyzing embodied agents and their interplay with 6G, and proposing a communication
+architecture for human-robot remote collaboration and its prototype implementation.
+and key characteristics of embodied agents, then analyse
+their symbiotic enabling relationship with 6G networks, and
+subsequently propose a communication system architecture
+to support human–robot remote interaction. The practicality
+of the proposed architecture is demonstrated through the
+development and implementation of a prototype system, which
+offers meaningful guidance for subsequent academic studies
+and industrial-scale engineering deployments.
+II. WHAT ARE EMBODIED AGENTS?
+A. Brief History
+Since Alan Turing first touched upon the concept of em-
+bodied intelligence in his seminal 1950 paper Computing
+Machinery and Intelligence, exploring the interaction between
+intelligence and the physical world has emerged as an enduring
+undercurrent throughout AI research. Claude Shannon created
+the Theseus mouse in 1950, widely acknowledged as one of
+the earliest analogue learning devices, followed by the birth of
+the first industrial robot, Unimate, in the 1960s. Recently, the
+unprecedented success of large language models (LLMs) has
+accelerated the pursuit of AGI, which in turn has revitalized
+the focus on embodiment as an essential pathway to human-
+level cognition. This pursuit emphasizes the necessity for AI to
+ground its cognitive capabilities in the physical world through
+dynamic environmental interaction. Such entities, possessing
+the dual attributes of carrier and interaction, are termed
+embodied agents. From primitive mechanical prototypes to
+today’s advanced bionic robots, they are becoming the core
+link connecting the digital and physical worlds for future
+human-machine collaboration.
+B. Concept and Scope Definition
+To clearly delineate the boundaries between different types
+of agents, we categorise them into two broad classes: disem-
+bodied agents and embodied agents. This classification aligns
+with the presentation in Table I.
+Disembodied agents, contrasting with embodied agents,
+refer to intelligent entities that accomplish tasks within vir-
+tual spaces solely through digital signals or algorithmic pro-
+grammes, without reliance on physical entities. Their interac-
+tions are confined to data input and output, such as text-based
+conversations at the data layer and model reasoning, exempli-
+fied by purely conversational chatbots like web AI. The core
+characteristic of such agents is “disembodiment”, wherein their
+decision-making logic bears no direct connection to physical
+operations in the material world. It should be noted, however,
+that non-embodied agents are not entirely disconnected from
+the physical world. Their interaction with the physical realm
+can be achieved through intermediary vehicles, though such
+interaction does not involve direct physical manipulation.
+Embodied agents, conversely, denote intelligent systems
+requiring physical carriers to engage in perception-action
+interactions with real environments. It is noteworthy that some
+literature, e.g., [8], classifies virtual-physical mapping entities
+incorporating digital twin technology, i.e., embodied virtual
+agents, within this category. However, this article specifically
+limits its scope to embodied agents that utilise real physical
+entities (such as industrial robotic arms or unmanned vehicles)
+as carriers. Their interaction processes must directly engage
+with the real physical environment, rather than relying on
+virtual simulations or digital twin models. Furthermore, it is
+essential to distinguish embodied agents from pre-programmed
+mechanical devices. Despite possessing physical form, such
+devices can only execute fixed actions according to prede-
+termined programmes, lacking autonomous interaction and
+environmental adaptation capabilities.
+C. Embodiment Value
+The embodiment of agents enables AI systems to interact
+directly with the physical world, thereby allowing them to
+assist humans in a wide range of tasks, ranging from household
+chores to industrial manufacturing and even military oper-
+ations. On the other hand, from the perspective of human
+
+
+3
+VGA with a RIS
+Robotic Arms 
+Collaboration
+Jitter-free Packet
+Data Pipeline
+Synchronization
+VR Glasses
+Haptic 
+Gloves
+Robotic Dog
+Robotic Dog
+Semantic Comm. Tech.
+Real-World Observation 
+& Data Acquisition
+SWIPT
+Fig. 1.
+The symbiotic triad: Humans, embodied agents, and 6G networks.
+cognitive psychology, embodiment holds equally significant
+value [9]. Research indicates that the embodiment of social
+agents markedly enhances social presence. When learning
+materials are presented by embodied virtual instructors, stu-
+dents demonstrate significantly higher engagement levels and
+knowledge retention rates compared to non-embodied formats.
+Concurrently, the concrete form and natural social behaviour
+of virtual agents effectively reduce psychological defences
+among users, thereby enhancing trust in interactions. Be-
+yond social presence, embodiment empowers agents to learn
+physical laws (e.g., causality), a capability inaccessible to
+purely digital AI. Ultimately, it catalyzes the evolution from
+foundation AI to human-level embodied AGI, transforming
+agents from passive data processors into active environmental
+masters.
+D. Challenges and Chances
+In stark contrast to relatively static traditional Internet of
+Things (IoT) devices, a characteristic of embodied agents is
+that their autonomous actions directly impinge upon and alter
+the physical world. However, despite significant breakthroughs
+in robotics, the current application boundaries of embodied
+agents remain constrained by inherent limitations in commu-
+nication capabilities. For instance, robotic arms in industrial
+settings predominantly rely on localised programming for
+closed-loop control, capable only of executing predefined tasks
+at fixed workstations. Similarly, the mobility and decision-
+making of service robots are often confined to small areas
+covered by local area networks, making it difficult to access
+wide area networks for remote dynamic scheduling.
+Although 5G has made significant strides in supporting
+machine-to-machine communication, its optimisation efforts
+remain predominantly focused on passive information trans-
+mission rather than the active environmental interaction re-
+quired by embodied agents. As the vision for 6G technology
+unfolds, its revolutionary technological breakthroughs present
+an unprecedented historical opportunity to meet the demand-
+ing communication requirements of embodied agents. The
+immense potential of this opportunity has garnered broad
+consensus within the industry: leading global organisations
+including the GSMA, next G alliance, and China’s IMT-2030
+(6G) promotion group have explicitly identified robots as one
+of 6G’s pivotal application scenarios [10].
+III. SYMBIOSIS BETWEEN EMBODIED AGENT AND 6G
+The evolution of 6G extends far beyond achieving orders-of-
+magnitude leaps in key performance indicators (KPIs) relative
+to 5G. Its deeper significance lies in driving profound expan-
+sion of application scenarios. For embodied agents, this sig-
+nifies a transformation of network connectivity from auxiliary
+transmission to comprehensive empowerment. This shift also
+aligns with the vision of Industry 5.0 [11]: embodied agents
+are no longer cold, mechanical executors, but partners capable
+of understanding human intent and coexisting harmoniously
+with humans within physical spaces. Against this backdrop,
+as shown in Fig. 1, 6G establishes a symbiotic collaborative
+relationship with embodied agents and humans. 6G serves
+as the digital nervous system for embodied agents, while
+these embodied agents integrate into 6G, forming its physical
+extension in the real world.
+A. 6G Empowering Embodied Agent System
+For embodied agents undertaking dynamic tasks, particu-
+larly in scenarios involving high-precision teleoperation, the
+demands on communication latency and reliability are ex-
+ceptionally stringent. Whilst 5G ushered in the era of ultra-
+reliable and low latency communication (URLLC), its capa-
+bilities approach saturation when confronted with the stringent
+demands of next-generation embodied agents. 6G evolves this
+
+
+4
+paradigm into enhanced URLLC (eURLLC), aiming for revo-
+lutionary KPI improvements: air interface latency is projected
+to decrease from millisecond levels to below 0.1 ms, while
+reliability targets rise from 99.999% to 99.99999% [12].
+Moreover, the sub-scenarios evolved from URLLC can ac-
+commodate the diverse operational requirements of embodied
+agents. 1) Massive ultra-reliable low-latency communica-
+tion (mURLLC): Designed for dense environments such as
+smart factories, it enables high-reliability, low-latency coor-
+dination among vast numbers of embodied agents, ensuring
+efficient execution of large-scale clustered tasks. 2) Mobile
+broadband reliable low latency communication (MBR-
+LLC): Numerous embodied agent tasks, such as visual ser-
+voing, require high-definition video streams (demanding high
+bandwidth) and control signalling (demanding low latency)
+to be transmitted over the same link, which often presents
+a fundamental trade-off in 5G. 6G MBRLLC addresses this
+challenge by integrating these two capabilities, thereby en-
+abling more innovative embodied intelligence applications. For
+instance, immersive remote operation combined with extended
+reality (XR) technology enables operators to “be present” at
+the site for high-fidelity interaction.
+Additionally, for the control stability of physical systems,
+minimising jitter is often more critical than reducing average
+latency. Thanks to advances in deterministic networking, 6G
+is projected to control jitter at the microsecond level [12].
+A mechanism called logical time-sensitive networking (TSN)
+bridge [13] masks underlying wireless fluctuations by im-
+plementing deterministic mechanisms (such as precise time
+synchronization and time-aware shaping) and utilizing hold-
+and-forward buffers to absorb wireless jitter. This allows the
+6G system to function as a transparent black box that simulates
+the deterministic physical properties of Ethernet cables. This
+determinism is vital for maintaining the stability of closed-loop
+control. Robotic control systems often demand cycle times of 1
+ms with jitter strictly below 1 µs. Even if just 1% of commands
+arrive delayed by 10 ms due to network fluctuations, it may
+lead to execution deviations, system instability (such as a robot
+falling over), or severe safety risks to human collaborators.
+However, wireless certainty is fundamentally constrained
+by dynamic physical environments. 6G networks should not
+merely serve as passive transmission conduits but evolve into
+intelligent entities possessing situational awareness. Leverag-
+ing integrated sensing and communication (ISAC) technolo-
+gies, 6G networks can see physical environmental changes,
+often induced by an embodied agent’s own movement (e.g.,
+a robotic arm blocking a signal path). By integrating agentic
+AI, 6G networks can understand the stochastic behavior of
+the wireless channel and disclose pertinent information to
+the embodied agent, enabling a shift from reactive control
+to predictive adaptation. For instance, milliseconds before a
+potential link outage, the network can proactively establish
+an alternative reachable path via reconfigurable intelligent
+surfaces (RIS), ensuring seamless resilience.
+Furthermore, time synchronisation is another critical metric.
+At the collaborative robot level, such as in dual-arm coop-
+erative heavy lifting, even millisecond-level asynchrony can
+generate destructive mechanical stress, leading to task failure
+or hardware damage. More critically, this synchronisation
+requirement is further amplified within closed-loop control
+systems featuring human-in-the-loop operations. A significant
+psychophysical constraint arises here: humans exhibit high tol-
+erance for visual latency (approximately 100 ms) yet extreme
+sensitivity to tactile feedback (10 ms). In tasks like telesurgery
+or bomb disposal, sensory conflict can trigger operational
+oscillations or even motion sickness if these two modalities
+fail to align precisely. As video streams involve substantial
+data volumes, semantic communication techniques can be em-
+ployed to compress video data, thereby significantly reducing
+the arrival time difference between video streams and high
+frequencies haptic signals at the transmission level. Besides,
+6G networks introduce multimodal collaborative scheduling
+mechanisms [11]. Leveraging native AI, the network identifies
+video, haptic, and control streams belonging to the same
+embodied session, enforcing constraints on their latency skew.
+Where necessary, the network may even implement deliberate
+delay strategies. For instance, faster haptic signals may be
+micro-buffered to ensure visual and haptic information arrive
+synchronously within the operator’s perceptual threshold. Al-
+though beneficial for sensory alignment, this intentional delay
+increases the overall latency, which negatively impacts the
+operator’s control experience. Therefore, dynamic balance be-
+tween synchronization and latency is worthy of consideration.
+Apart from the aforementioned performance metrics, 6G can
+also enhance the endurance of mobile robots. By combining
+semantic communication techniques capable of reducing data
+overhead with simultaneous wireless information and power
+transfer (SWIPT) techniques for energy harvesting, 6G helps
+energy-constrained robots extend their working time.
+B. Embodied Agents Reciprocate 6G Network
+The success of 6G hinges not only on network capabilities
+but, more crucially, on the development of 6G terminals.
+Embodied agents are no longer mere consumers of communi-
+cation networks. They are evolving into integral components
+of the network infrastructure itself. Leveraging their mobility,
+these embodied agents can assist in extending signal coverage.
+For instance, by carrying RIS, these agents can effectively
+eliminate coverage blind spots inaccessible to fixed infrastruc-
+ture. Furthermore, equipped with rich sensor arrays, embodied
+agents can function as sensing probes for the 6G AI brain, ca-
+pable of gathering data such as channel state information (CSI)
+and environmental semantics to inform the network’s overall
+intelligent optimisation. At a deeper level, embodied agents
+reciprocate by sharing their physical understanding—acquired
+through real-world interactions—with the 6G network. Instead
+of merely transmitting raw data, agents provide causal pre-
+dictions, such as anticipating the movement trajectories of
+obstacles. This endows the network with causal reasoning,
+enabling it to proactively predict dynamic blockages and
+optimize resource allocation in advance, ultimately driving the
+evolution toward AGI-native wireless systems [14].
+
+
+5
+Human Intent
+Perception
+O-RAN
+Management
+Intelligent
+Intermediary
+VIDEO
+HAPTIC/CONTROL
+Embodied
+Execution
+Fig. 2.
+Hierarchical architecture for 6G-enabled human-robot remote in-
+teraction. This architecture supports flexible control strategies (encompassing
+open-loop, closed-loop, and dual-loop switching), utilises the RIC within O-
+RAN to manage multi-modal data transmission, and facilitates customisation
+incorporating features such as LLM-enhanced intelligence and secure authenti-
+cation. Furthermore, the architecture is compatible with diverse heterogeneous
+embodied agents, enabling plug-and-play functionality.
+IV. COMMUNICATION SYSTEM FOR HUMAN-ROBOT
+REMOTE INTERACTION
+A. Architecture Design
+In the context of Industry 5.0, we propose a hierarchical
+architecture for remote human-robot collaboration. As illus-
+trated in Fig. 2, this architecture leverages open radio access
+network (O-RAN) as the transport backbone and introduces
+an intelligent intermediary platform as the system’s cognitive
+hub. This design transcends traditional point-to-point teleoper-
+ation by decoupling control logic from physical connectivity,
+enabling scalable, secure, and intelligent collaboration.
+1) Human-intent perception layer: This architecture com-
+mences with the fused agent, a symbiotic entity integrating
+human cognition with a cognitive conversion device, which
+employs intelligent sensors to capture human operational
+intent, e.g., grasping a target object. Leveraging LLMs or
+domain-specific knowledge bases, it translates abstract intent
+into control commands recognisable by embodied agents,
+thereby achieving the digitalisation of operational intent.
+2) O-RAN layer: This layer connects operators with remote
+agents. As a key candidate for 6G, O-RAN offers a flexible,
+agile and decoupled network architecture [15]. Through the
+RAN intelligent controller (RIC) within O-RAN, this layer
+actively manages targeted network slicing for distinct data
+modalities. For instance, URLLC slices are prioritized for
+high-priority haptic/control signals to ensure sub-millisecond
+jitter while enhanced mobile broadband (eMBB) slices accom-
+modate high-bandwidth video streams. This slicing mechanism
+prevents network congestion, safeguarding system stability and
+mitigating severe east-west traffic contention when scaling to
+large-scale agent clusters.
+3) Intelligent intermediary layer: Functioning akin to a
+cognitive neural hub, this layer supports the construction of
+personalised functionalities, such as forwarding commands,
+implementing safety guardrailing to filter non-compliant or
+hazardous instructions, or integrating LLMs to comprehend
+complex tasks. To mitigate potential LLM overhead, this layer
+can adopt a decoupled deployment: cloud- or edge-based
+LLMs asynchronously parse complex intents, while the local
+platform directly handles high-frequency kinematic control.
+Meanwhile, commands generated by LLMs can be pre-verified
+via local digital twin simulations before physical execution.
+Furthermore, live video and digital twin feedback keeps the
+human in the loop, enabling operators to quickly detect and
+correct any semantic misinterpretations.
+4) Embodiment layer: As the final layer, embodied agents
+respond to upper-layer instructions and feed back diverse data.
+This includes not only critical sensor readings but also self-
+discovered insights, such as local anomalies or world model
+updates, ensuring the system remains deeply synchronized
+with the physical world.
+B. Prototype Implementation
+To provide a reference framework and practical model for
+embodied agent communication research, this article con-
+structs an end-to-end human-robot remote collaboration pro-
+totype system, as shown in Fig. 3.
+1) Overall System: This system employs a remote real-time
+bidirectional interaction mode, in which a robotic arm interacts
+with a human-machine fused agent. Among them, the fused
+agent follows the specific operational logic as follows. Humans
+serve as the decision-making hub that provides movement
+intent (i.e., the brain), while performing spatial displacement
+movements via a sensing stylus on a haptic interaction device
+called Touch. Acting as the cerebellum, the Touch device func-
+tions as a perception-action intermediary, capturing real-time
+spatial coordinate data from the stylus tip, translating human
+movement intent into standardised control commands, and
+driving synchronous motion in the remote robotic body. More
+specifically, the system is composed of four core modules:
+a Touch, a robotic arm, an intermediary platform, and a 5G
+O-RAN. Their specific details are outlined below.
+Haptic device: Touch is an electric force feedback haptic
+interaction device, designed primarily to deliver immersive
+human-machine interaction. By applying precise force feed-
+back to the user’s hand, it delivers a lifelike tactile experience
+when simulating the sensation of touching virtual objects.
+Its built-in multi-dimensional sensors provide real-time detec-
+tion of the sensing stylus’s X/Y/Z-axis positioning, alongside
+
+
+6
+3D Visualisation
+PC
+Touch
+Human-machine Fused Agent
+Brain
+Cerebellum
+Comm. Link State
+STDM
+5G CPE
+gNB
+USRP
+N2/N3
+5G O-RAN
+Ethernet
+PC
+ Intermediary Platform
+Information Interaction
+Latency  Eval.
+Comm. Status 
+Monitoring
+Ethernet
+Ethernet
+Area 1
+Area 2
+Sensing 
+Stylus
+Real-time Coordinates
+Controller
+Emergency Stop Button
+Robotic Arm
+Fig. 3.
+Prototype for human-robotic arm remote interaction. A user at area 1 wants to control a robotic arm at area 2 via the Touch device. Transmitted to
+the O-RAN network through Ethernet, the commands are forwarded to the intermediary platform for evaluation, and compliant ones are sent to the robotic
+arm. A visual interface is developed with stylus tip digital mapping (STDM), real-time control trajectories, and its three-dimensional (3D) coordinates.
+pitch/roll/yaw orientation data from the stylus’s universal joint,
+delivering precise data support for interactions. The device
+connects to a personal computer (PC) via a USB interface and
+supports development in programming languages such as C++,
+allowing customisation of functions based on its hardware
+capabilities. Within the human-robotic arm interaction system,
+it serves as a core input device, translating the user’s control
+intentions into precise data to support control of the remote
+robotic arm.
+Robotic arm: The core of this robotic arm system com-
+prises a control cabinet, a six-axis robotic arm unit, and an
+emergency stop button. Based on the TCP protocol, the robotic
+arm system can establish a communication connection with the
+intermediary platform via WiFi or Ethernet, thereby supporting
+secondary development. Upon receiving a motion command,
+the robotic arm autonomously calculates the rotational angles
+of each joint through its built-in kinematic algorithms, then
+utilises its attitude sensors to verify its own position. It is
+worth noting that, in order to achieve correct control of the
+robotic arm via the Touch, the spatial coordinates of the Touch
+device must be aligned with those of the robotic arm.
+Intermediary platform: Using MATLAB, we developed
+the intermediary platform, capable of performing compliance
+verification and targeted forwarding on the control commands
+issued by the user terminal and the feedback data from the
+robotic arm. Furthermore, leveraging this platform enables the
+quantitative assessment of two critical performance metrics:
+network latency within communication links and the time
+consumption of the platform’s own data forwarding processes.
+Additionally, a window is provided for monitoring communi-
+cation connections.
+5G O-RAN: To support remote communication for the
+agents, we constructed a 5G O-RAN network. The Touch
+device establishes a connection with the 5G customer premises
+equipment (CPE) via Ethernet. The CPE further communicates
+with the gNodeB (gNB) through a 5G wireless network.
+The gNB, implemented based on OpenAirInterface (OAI),
+comprises three functional modules: the central unit (CU),
+distributed unit (DU), and radio unit (RU). The radio frequency
+(RF) layer functionality of the RU is implemented by a
+universal software radio peripheral (USRP) device equipped
+
+
+7
+with two rubber rod antennas. Communication between the
+CU and the 5G core network (5GC) is established via N2 and
+N3 interfaces. The 5GC, also based on OAI, runs in Docker
+containers on rack mounted servers in our data center. Operat-
+ing at 3.3 GHz with a 40 MHz bandwidth, the access network
+employs in time division multiplexing mode, implementing a
+complete 5G protocol stack.
+2) Control Workflow: When the operator moves the stylus
+tip of the Touch device, the device can capture its real-time
+coordinates. Simultaneously, if the operator presses the data
+transmission button on the stylus, these real-time coordinates
+are converted into motion commands recognisable by the
+robotic arm. These control signals are then transmitted via the
+5G O-RAN network to the intermediary platform. Once the
+transmission button is released, the conversion and transmis-
+sion of commands cease. Upon receiving and validating the
+command information, the intermediary platform forwards it
+to the corresponding port of the robotic arm. The robotic arm
+then parses the command content into execution signals for
+joint movement and posture adjustment, ultimately completing
+the physical execution phase of human-robot interaction.
+3) Feedback Mechanism: To ensure control stability, we
+adopted a closed-loop control approach, necessitating timely
+feedback of the robotic arm’s status. Each time the robotic arm
+executes one command, it relays feedback regarding the com-
+mand’s execution status to the intermediary platform. Upon
+receiving this feedback, the intermediary platform promptly
+transmits it to the Touch device terminal, enabling the operator
+to monitor the robotic arm’s operational status in real time,
+such as whether an alarm has been triggered or if the command
+has been successfully executed.
+Within this system, different types of commands correspond
+to distinct feedback information. For routine commands such
+as motion control, the robotic arm automatically provides
+feedback on the specific execution status of the command
+upon receipt. For query commands, the robotic arm returns
+the corresponding query results. A typical application scenario
+involves operators periodically querying whether the robotic
+arm is in an alarm state to ensure smooth remote operation. If
+the coordinates received by the robotic arm exceed its kine-
+matically feasible range, an alarm mechanism is immediately
+triggered.
+4) Visualisation Interface Development: To enhance the in-
+tuitive operation and interactive experience for Touch operator,
+we developed a 3D visualisation interface.
+3D space rendering: The interface incorporates a 3D coor-
+dinate axis with numerical graduations, dynamically mapping
+the current spatial position of the stylus tip via a real-time
+cursor. A short-term motion trail generated during cursor
+movement visually represents the trajectory, enhancing the
+operator’s spatial awareness and thereby increasing confidence
+in system control. Meanwhile, one data table synchronously
+displays the 3D coordinates from the stylus tip.
+Communication state monitoring: A connection status
+bar provides real-time updates on the connection status of
+the communication link. The current system employs TCP
+protocol for communication between the Touch device and the
+intermediary platform, and between the intermediary platform
+Packet Sequence
+Latency (ms)
+0
+0.5
+1
+1.5
+ Ethernet
+ Baseline Avg: 0.52 ms
+0
+10
+20
+30
+40
+Artificial Interference
+ ORAN
+ Baseline Avg: 7.51 ms
+0
+50
+100
+ Wi-Fi
+ Baseline Avg: 7.54 ms
+50
+100
+150
+200
+250
+300
+350
+400
+450
+500
+0
+1
+2
+ Relay Processing
+ Baseline Avg: 1.03 ms
+Fig. 4.
+Experimental comparison of network latency and jitter. All network
+tests employ small packets (≈32 bytes, TCP protocol), with transmission
+latency estimated as half of the round-trip time. Ethernet demonstrates the
+highest stability with minimal delay. O-RAN performance is generally stable,
+with the exception of two distinct spikes induced by intentional line-of-sight
+blockage. While Wi-Fi shares a comparable baseline average with O-RAN, it
+exhibits significant jitter due to spectrum contention in the shared laboratory
+setting. The bottom panel quantifies the relay processing overhead, including
+instruction compliance verification and forwarding. Note that these results are
+tied to hardware and software performance.
+and the robotic arm. It is worth noting that the communication
+protocol between the intermediary platform and the Touch
+device can be flexibly customised, such as switching to UDP
+for lower latency. Furthermore, if LLM agents are integrated,
+existing agent collaboration protocols proposed within the
+research community, e.g., A2A and ACP, could be utilised.
+5) Transmission Optimisation: This system performs real-
+time traffic statistics on the 5G O-RAN network, and lever-
+ages adaptive modulation capabilities to balance transmission
+reliability and efficiency. When channel quality deteriorates,
+the network automatically switches to lower-order modulation
+schemes, prioritising data transmission reliability. When chan-
+nel conditions improve, the network increases the modulation
+order, simultaneously enhancing transmission rate.
+6) System Performance: 1) Latency: Utilising the interme-
+diary platform, we tested the transmission latency of networks
+alongside the processing latency associated with the interme-
+diary platform’s forwarding operations. As shown in Fig. 4,
+laboratory testing demonstrated that the average transmission
+latency of the 5G O-RAN was below 8 milliseconds, whilst
+the average latency for the intermediary platform forwarding
+control commands was under 2 milliseconds. Furthermore,
+as the intermediary platform and the robotic arm reside on
+the same subnet, the transmission latency between them was
+measured to be less than 1 ms. This performance fully meets
+the latency requirements for real-time remote human-robot
+control, satisfying, for instance, the 200 ms latency threshold
+required for remote surgery. Looking forward, key 6G tech-
+
+
+8
+nologies, such as deterministic networking, AI-enabled slicing,
+and ISAC, can further enhance system stability by decreasing
+jitter and bypassing potential air interface blockage.
+2) Actual control effect: Within this system, the control
+commands transmitted from the control terminal to the robotic
+arm exhibit characteristics of high frequency and small data
+volume. Due to hardware limitations such as the robotic
+arm’s joint response speed and motor torque, its command
+execution rate falls below the data reception rate. This results
+in the phenomenon of lag in robotic arm movements during
+high-speed teleoperation. For instance, when Touch completes
+two full rotations, the robotic arm responds with only half
+a rotation. To mitigate this lag, a passive approach is to
+downsample the control commands, which however compro-
+mises trajectory reproduction. To resolve the trade-off between
+responsiveness and trajectory accuracy, predictive algorithms
+provide a task-adaptive solution. For operations prioritizing
+high responsiveness, algorithms like model predictive control
+(MPC) dynamically discard outdated intermediate data and
+forecast forward trajectories based on the latest inputs. This
+allows the robotic arm to striv to keep up with the latest
+commands based on its hardware capability. Conversely, for
+tasks prioritizing high precision (e.g., writing), by anticipating
+delayed commands, predictive algorithms can absorb network
+jitter and ensure the robot fluidly executes the full geometric
+path, thereby preventing mechanical jerkiness.
+7) Sensory Extension: With the successful establishment of
+this system’s control and feedback loops, further functional ex-
+pansion has become feasible. By equipping the end-effector of
+the robotic arm with sensing devices, the system’s perceptual
+capabilities can be significantly enhanced and its functional
+scope broadened. Two typical examples are the integration of
+cameras and pressure sensors. Specifically, cameras provide
+real-time visual information, enabling environmental aware-
+ness for precise and immersive remote control. Meanwhile,
+force feedback from pressure sensors provides a sense of telep-
+resence, allowing the operator to feel physical interactions.
+V. CONCLUSION
+In this article, we reviewed the brief history, concepts, and
+value of embodied agents, emphasising their hardware-based
+physicality to distinguish them from disembodied agents.
+Then, we explored the emerging symbiotic relationship be-
+tween embodied agents and 6G: 6G serves as the digital ner-
+vous system, while agents function as the physical extension
+of the network. Against the backdrop of Industry 5.0, we
+proposed an end-to-end communication architecture centred
+on O-RAN and intelligent intermediary platforms for human-
+robot remote interaction. Further, we developed a prototype
+system implementing closed-loop control and validated the
+effectiveness of this architecture. Looking ahead, this proto-
+type holds promise for further realising interaction between
+embodied and disembodied intelligence.
+REFERENCES
+[1] F. Jiang, C. Pan, K. Wang, P. Michiardi, O. A. Dobre, and M. Debbah,
+“From Large AI Models to Agentic AI: A Tutorial on Future Intelligent
+Communications,” IEEE Journal on Selected Areas in Communications,
+vol. 44, pp. 3507–3540, 2026.
+[2] F. Jiang, C. Pan, L. Dong, K. Wang, M. Debbah, D. Niyato, and
+Z. Han, “A Comprehensive Survey of Large AI Models for Future
+Communications: Foundations, Applications, and Challenges,” IEEE
+Communications Surveys & Tutorials, vol. 28, pp. 4731–4764, 2026.
+[3] S. T. Arzo, D. Scotece, R. Bassoli, F. Granelli, L. Foschini, and F. H.
+Fitzek, “A New Agent-Based Intelligent Network Architecture,” IEEE
+Communications Standards Magazine, vol. 6, no. 4, pp. 74–79, 2022.
+[4] F. Jiang, Y. Peng, L. Dong, K. Wang, K. Yang, C. Pan, D. Niyato, and
+O. A. Dobre, “Large Language Model Enhanced Multi-Agent Systems
+for 6G Communications,” IEEE Wireless Communications, vol. 31,
+no. 6, pp. 48–55, 2024.
+[5] M. Xu, D. Niyato, J. Kang, Z. Xiong, S. Mao, Z. Han, D. I. Kim,
+and K. B. Letaief, “When Large Language Model Agents Meet 6G
+Networks: Perception, Grounding, and Alignment,” IEEE Wireless Com-
+munications, vol. 31, no. 6, pp. 63–71, 2024.
+[6] Y. Xiao, G. Shi, and P. Zhang, “Toward Agentic AI Networking
+in 6G: A Generative Foundation Model-as-Agent Approach,” IEEE
+Communications Magazine, vol. 63, no. 9, pp. 68–74, 2025.
+[7] L. Bariah and M. Debbah, “AI Embodiment Through 6G: Shaping the
+Future of AGI,” IEEE Wireless Communications, vol. 31, no. 5, pp.
+174–181, 2024.
+[8] P. Fung, Y. Bachrach, A. Celikyilmaz, K. Chaudhuri, D. Chen,
+W. Chung, E. Dupoux, H. Gong, H. J´egou, A. Lazaric, A. Majumdar,
+A. Madotto, F. Meier, F. Metze, L.-P. Morency, T. Moutakanni, J. Pino,
+B. Terver, J. Tighe, P. Tomasello, and J. Malik, “Embodied AI Agents:
+Modeling the World,” arXiv e-prints, p. arXiv:2506.22355, Jun. 2025.
+[9] J. Hale, L. Schweitzer, and J. Gratch, “Pitfalls of Embodiment in
+Human-Agent Experiment Design,” in Proceedings of the 24th ACM
+International Conference on Intelligent Virtual Agents, ser. IVA ’24.
+New York, NY, USA: Association for Computing Machinery, 2024.
+[Online]. Available: https://doi.org/10.1145/3652988.3673958
+[10] B. C. Jung, “Toward Artificial Intelligence-Native 6G Services [Mobile
+Radio],” IEEE Vehicular Technology Magazine, vol. 19, no. 4, pp. 9–14,
+2024.
+[11] A. M. Ibrahim, R. Nordin, Y. S. M. Khamayseh, A. Amphawan,
+and M. Basheer Jasser, “URLLC for 6G Enabled Industry 5.0: A
+Taxonomy of Architectures, Cross Layer Techniques, and Time Critical
+Applications,” arXiv e-prints, p. arXiv:2510.08080, Oct. 2025.
+[12] C.-X. Wang, X. You, X. Gao, X. Zhu, Z. Li, C. Zhang, H. Wang,
+Y. Huang, Y. Chen, H. Haas, J. S. Thompson, E. G. Larsson, M. D.
+Renzo, W. Tong, P. Zhu, X. Shen, H. V. Poor, and L. Hanzo, “On the
+Road to 6G: Visions, Requirements, Key Technologies, and Testbeds,”
+IEEE Communications Surveys & Tutorials, vol. 25, no. 2, pp. 905–974,
+2023.
+[13] K. Zanbouri, M. Noor-A-Rahim, J. John, C. J. Sreenan, H. Vincent Poor,
+and D. Pesch, “A Comprehensive Survey of Wireless Time-Sensitive
+Networking (TSN): Architecture, Technologies, Applications, and Open
+Issues,” IEEE Communications Surveys & Tutorials, vol. 27, no. 4, pp.
+2129–2155, 2025.
+[14] W. Saad, O. Hashash, C. K. Thomas, C. Chaccour, M. Debbah,
+N. Mandayam, and Z. Han, “Artificial General Intelligence (AGI)-Native
+Wireless Systems: A Journey Beyond 6G,” Proceedings of the IEEE, vol.
+113, no. 9, pp. 849–887, 2025.
+[15] A. S. Abdalla, P. S. Upadhyaya, V. K. Shah, and V. Marojevic, “Toward
+Next Generation Open Radio Access Networks: What O-RAN Can and
+Cannot Do!” IEEE Network, vol. 36, no. 6, pp. 206–213, 2022.

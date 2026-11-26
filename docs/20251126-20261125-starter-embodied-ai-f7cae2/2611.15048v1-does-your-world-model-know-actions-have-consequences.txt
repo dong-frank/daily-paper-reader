@@ -1,0 +1,232 @@
+Title: Does Your World Model Know Actions Have Consequences?
+
+URL Source: https://arxiv.org/pdf/2611.15048v1
+
+Published Time: Fri, 13 Nov 2026 02:00:49 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# Does Your World Model Know Actions Have Consequences? 
+
+Ayush Gaggar Jared Berry Todd D. Murphey 
+
+Department of Mechanical Engineering Northwestern University, Evanston, IL, USA 
+
+Abstract: Embodied world models (WMs) are implicit learning systems that pre-dict the next future latent state directly from observations and actions. Unique from other end-to-end learning systems, the dynamics predictor of WMs can sim-ulate the environment’s response to alternative actions without physical deploy-ment or pre-specifying states of the dynamical system. Current metrics focus on the quality of model outputs, e.g., clarity of reconstructions or task success, but fail to assess the fidelity of modeling consequences of counterfactual actions. In-specting the forced response to action perturbations through sensitivity analysis is one way to audit how well WMs can predict the consequences of counterfactual actions. Deploying WMs on hardware will require new evaluation frameworks to analyze the tradeoffs between state error and accurate sensitivity prediction. 
+
+## 1 Introduction 
+
+“World models” (WMs) have become an increasingly overloaded term, and refer to any combina-tion of forecasting models, dynamics predictor models, latent-imagination based planners, video predictors, and synthetic data generators [1]. WMs in robot learning, referred to as embodied world models, have gained traction because of the promise of an end-to-end system that can sense the environment, reason over action-conditioned dynamics, and perform a given task. Although vision-language-action models (VLAs), reinforcement learning (RL), imitation learning (IL), and model predictive controllers are also end-to-end techniques, the strength of a WM is, by definition [2, 3], predicting multiple possible state evolutions without pre-specifying the state of the dynamic system. Traditional learned dynamics models require specifying joint positions, object pose, friction, defor-mation modes, and other underlying mechanical properties. On the other hand, a full WM stack (Fig. 1) learns an implicit representation p(zt+1: t+H | o≤t, a t:t+H−1) directly from observations (e.g., pixels). Given the current state of the environment ( st if known, st = ot if from observations) Perception Planner Dynamics Reward Perception Dynamics Planner Reward Task Performance Prediction Error Reconstruction Accuracy Sensitivity Analysis (Ours) a) Components of end-to-end learning systems. b) Current metrics overlook the unique bene fi t of world models: fi delity of action-conditioned dynamics. Current metrics: 
+
+Figure 1: The dynamics predictor of world models uniquely enables roboticists to audit end to end learning systems through observables alone. However, current metrics measure planning utility through one isolated component of the WM stack. Thus, new metrics that evaluate a system’s dynamics fidelity of counterfactual actions are needed. 
+
+> ∗
+
+correspondence to agaggar@u.northwestern.edu , jaredberry2026@u.northwestern.edu , and 
+
+t-murphey@northwestern.edu .“Do Robots Need World Models?” Workshop at Conference on Robot Learning 2026 at Austin, TX, USA. arXiv:2611.15048v1 [cs.RO] 11 Nov 2026 and a history of state-action-reward pairs ht = {(st−H , u t−H , r t−H ), ... (st, u t, r t)}, a world model predicts the temporal response of the implicit state representation directly from raw observations. Counterfactual auditing [4], i.e., the “imagined” environment response under action sets 
+
+(u1 
+
+> t
+
+, u 1
+
+> t+1
+
+, ... ) vs. (u2 
+
+> t
+
+, u 2
+
+> t+1
+
+, ... ), can be evaluated in terms of these observables. Inspecting counterfactual actions provides roboticists a window into auditing the decision making of end-to-end learning systems which would otherwise be impossible without physical rollouts. Therefore, accurate dynamic predictions are a prerequisite for counterfactual auditing. Current WM metrics are ill-posed for verifying planning utility (Fig. 2). A world model with poor reconstruction capability can still be perfectly adequate for successful planning; in model-based RL, low state reconstruction error does not necessarily translate to task performance [5]. Similarly, an overfit, highly brittle WM may have high task success within its training distribution but poor generalization. ��� % Success In Distribution Brittle Policy   
+
+> Ground Truth
+> Successful planning does not need reconstruction accuracy. Task success measures the action policy, not dynamic fi delity. Decoder Output
+
+Figure 2: Current metrics give false signals of planning utility. Left: Visualizing ground truth in-teractions from an underfit decoder shows planning fidelity and reconstruction accuracy are distinct evaluations. Right: An overfit, brittle action policy shows task performance and planning utility are distinct evaluations. Auditability of embodied WMs requires both interpretability [6]—model predictions are human interpretable—and actionability—the effects of alternative actions can be both imagined and exe-cuted. Chain-of-thought semantic reasoning of modern VLAs [7, 8, 9, 10] is unreliable for robot trajectories [11, 12]; although interpretable, language is a non-auditable proxy for predicting dy-namic state evolution. WMs with latent transition models [13, 14, 15, 16] and World Action Mod-els [17] are best suited for counterfactual auditability because the learned dynamics models are both action-conditioned and interpretable via decoders. 
+
+## 2 Counterfactual Auditing Requires a Sensitivity Metric 
+
+Reconstruction fidelity, task success, and accuracy of dynamics predictions are all fundamentally independent objectives, each of which evaluates a different component of the WM (Fig. 1b). Current evaluation metrics are directly correlated to training objectives, which jointly optimize perception, dynamics, and planning. In order to measure the dynamics response under counterfactual actions, we need to measure the fidelity of specifically the predictive dynamics zt+1: t+H = fθ (zt, u t, h t).Evaluating latent dynamics models need not be different from evaluating standard dynamic models. Drawing from system identification and control theory, we treat world models as like any other input-output functions; validation requires testing the model’s forced response to known perturbations [1], rather than trajectory or reconstruction error. We use standard sensitivity analysis to model the environment’s discrete impulse response ∆ = 
+
+f (s, u + δu ) − f (s, u ) ≈ ∂f (s,u ) 
+
+> ∂u
+
+δu = Jδu . ( f (s, u ) = g(fθ (z, u )) , where a learned linear probe 
+
+g maps the latent space z to the state space s.) We measure the discrepancy between sensitivity of predicted dynamics ˆ∆ and true dynamics ∆ of a given trajectory as the Action Perturbation (AP) metric: AP = ∥ ˆ∆ − ∆∥/∥∆∥. The AP metric is averaged over all evaluation trajectories, weighted by the true magnitude of impulse response. Taking the difference of a difference cancels any constant state bias (i.e., poor modeling of ∂f /∂s ). After the one-step perturbation, the AP metric is reported over horizon H = 5 with ∥δ∥ = 0 .2; see Appendix A for more detail. While sensitivity analysis can also model response from perturbations in states ( ∂f ∂s ) or even obser-vations ( ∂f ∂x = ∂f ∂q θ · ∂q θ 
+
+> ∂x
+
+via chain-rule through the learned encoder qθ ), at deployment, a robotic 2agent’s capacity to interact with the environment is restricted to reasoning over alternative actions 
+
+u′. Although state sensitivity could measure stability or drift, the main advantage of WMs is the ability to evaluate counterfactual actions. A successful controller requires high control sensitivity to generate diverse information gradients from rollouts scored on a task-centric cost. In turn, a high accuracy on the prediction of control sensitivity determines whether a world model can be trusted in its decision making. Thus, action sensitivity ∂f ∂u is the most important model response to audit. 0.50 0.25 0.00 0.25 0.50 x (m) 0.4 0.6 0.8 1.0 y (m) Workspace Raster (Naive)         
+
+> 0.50 0.25 0.00 0.25 0.50 x (m) Imitation Learning (Brittle)
+> 0.50 0.25 0.00 0.25 0.50 x (m) Noise-Injected (e.g., MaxEnt)
+> State-Space Coverage for Training Data (100k interactions)
+
+Figure 3: SOTA models typically do not specify the coverage properties of the training data. 
+
+Varied coverage strategies under a fixed budget (here, 100k interactions) drive model performance; metrics are evaluated on a fixed TD-MPC2 model [13], where only the dynamics predictor is re-trained. Left: Workspace raster dynamics head represents naive, uniform coverage. Middle: Imita-tion learning (IL) dynamics head represents a dataset with only successful demonstrations. Right: Noise-injected dynamics head is trained on IL data with additive Gaussian noise. 
+
+## 3 Experiment & Results 
+
+3.1 Evaluation Procedure 
+
+To isolate the dynamics fidelity of world models and measure how action sensitivity can vary under different data collection procedures, we finetune only the dynamics head with the standard dynamics consistency loss ∥ˆzt+1 − zt+1 ∥, where ˆzt+1 comes from the dynamics predictor and zt+1 comes from the encoded next state. The dynamics prediction heads are frozen after training. We freeze the released TD-MPC2 checkpoints [13] for the other WM components; see Appendix A.2, A.3 for more detail. Representative of the training distribution of state-of-the-art world models, we vary state coverage and finetune three representative dynamic heads on a fixed budget of 100k interactions (Fig. 3): 1. Workspace raster: a standard yet naive data collection over a uniform grid of the workspace, which prioritizes state coverage over task-relevant actions. 2. Imitation learning: where training data comes from the expert rollouts of the released Meta-world RL action policy [18], representative of popular diffusion-based methods [19]. 3. Noise-injected: similar to 2., but with varying scales of Gaussian noise injected into each action. From broad research consensus on the benefits of noise injection [20, 21], we expect this model to be the best at sensitivity metrics, even at the slight expense of accuracy metrics. With the perception encoder and evaluation data fixed, perception quality and task reward will be identical across the three dynamic heads. We evaluate predicted state error and the AP metric over 50 fixed, on-policy trajectories from released TD-MPC2 checkpoints for two sample tasks: 1) push a cube to a goal region (Push), and 2) insert a peg into the side of a fixed box (Peg). 
+
+3.2 Initial Results 
+
+Along the x axis of Fig. 4, the noise-injected dynamics and imitation learning head have similar state error accuracy; however, noise-injected clusters are lower on the y axis, with ∼16% and ∼48% bet-ter accuracy in predicting action sensitivity for Push and Peg respectively. The noise-injected model is designed to have the highest probability of accurately modeling control perturbations, as additive noise to the action set during training is a heuristic to balance state exploration and policy exploita-tion. The workspace raster dynamics model performs the worst across both metrics, likely because the limited, diffuse data is insufficient for accurate dynamics predictions. Although the imitation learning model has low state error, the AP metric exposes the brittleness of the dynamics predictor when exposed to action perturbations from outside the support of its training demonstrations. 3Workspace Raster Imitation Learning Noise-Injected Error in Predicted Action Sensitivity (AP) State Error b) Surgical c) Roombas d) Space a) Warehouse       
+
+> �.�� �.�� �.�� �.�� �.�� �.�� �.�� �.��.��.��.��.��.��.�
+
+Figure 4: Designing world models will often involve a tradeoff between low state error and low error in predicted action sensitivity. For four example scenarios: a) Structured environments, like open-loop pick and place, only require low state error. b) High accuracy in both action sensitiv-ity and state prediction is only possible when robot motion can be modeled and is repeatable. c) Poor performance in both dimensions is acceptable with effectively unlimited time and compute for non-critical tasks. d) Action sensitivity is more relevant than state error in unstructured, unknown environments, where environmental uncertainty dominates error. Ideally, all WMs are both accurate and have high control sensitivity, i.e., models in the lower left in Fig. 4. However, until all environments are carefully controlled, robot motion is millimeter-scale precise, and learned models are exhaustive, robot manufacturers and practitioners will need to make tradeoffs between low state error and highly accurate action sensitivity predictions. As illustrated by Fig. 4 a)-d), one tradeoff may be favorable over another depending on if the environment is known vs unknown a priori , robotic actions are precisely repeatable, and deployment conditions are structured vs unstructured. In carefully controlled environments where actions are repetitive, like open-loop pick-and-place tasks in warehouses, high state error is unacceptable, even at the cost of action sensitivity. Conversely, for robots in unknown, unstructured environments like space or underwater, state measurements are unreliable; instead, focusing on precise robotic hardware to accurately model the effects of actions is important. 
+
+## 4 Discussion 
+
+World models provide decision transparency in end-to-end learning through counterfactual auditing, an otherwise impossible capability without physical deployment. Only WMs that accurately capture the forced response of counterfactual actions can be reliable auditors of end-to-end learning systems. Current metrics use state-based analysis to evaluate a model that is inherently action-conditioned, and are thus ill-posed for verifying planning utility. Moreover, these metrics focus on the percep-tion or reward component of the WM stack, but fail to evaluate its core component: the dynamics predictor. We propose an action sensitivity metric to measure the fidelity of the dynamics predictor over the action space. System identification can provide a rigorous framework for practitioners to analyze in which environments state or action sensitivity prediction accuracy is needed. Currently, the AP metric requires precise resetting of the environment to compare the effect of various action perturbations from the same initial state, which is inherently limited to simulation. Future work would require modeling sensitivity analysis without access to more than one ground truth model response in order to feasibly deploy to hardware systems. Furthermore, the connection between action sensitivity and planning utility remains an open area of research. 4Acknowledgments 
+
+This research was supported by National Science Foundation Grant CNS-2237576. We thank James Avtges and other members of the Interactive and Emergent Autonomy Lab at Northwestern Univer-sity for their feedback during the manuscript review process. AI was only used for code generation and editing; all figures and text are human generated. 
+
+## References 
+
+[1] Y. Yu, S. Zhang, Y. Sheng, H. Ren, and H. Lin. How should world models be evalu-ated for embodied decision-making? a decision-making-centric position. arXiv preprint arXiv:2606.15032, 2026. [2] D. Ha and J. Schmidhuber. World models. CoRR, abs/1803.10122, 2018. URL http:// arxiv.org/abs/1803.10122 .[3] Y. LeCun et al. A path towards autonomous machine intelligence version 0.9. 2, 2022-06-27. Open Review, 62(1):1–62, 2022. [4] S. Wachter, B. Mittelstadt, and C. Russell. Counterfactual explanations without opening the black box: Automated decisions and the gdpr. Harv. JL & Tech., 31:841, 2017. [5] N. Lambert, B. Amos, O. Yadan, and R. Calandra. Objective mismatch in model-based rein-forcement learning. In A. M. Bayen, A. Jadbabaie, G. Pappas, P. A. Parrilo, B. Recht, C. Tom-lin, and M. Zeilinger, editors, Proceedings of the 2nd Conference on Learning for Dynamics and Control, volume 120 of Proceedings of Machine Learning Research, pages 761–770. PMLR, 10–11 Jun 2020. URL https://proceedings.mlr.press/v120/lambert20a. html .[6] V. Hassija, V. Chamola, A. Mahapatra, A. Singal, D. Goel, K. Huang, S. Scardapane, I. Spinelli, M. Mahmud, and A. Hussain. Interpreting black-box models: a review on ex-plainable artificial intelligence. Cognitive computation, 16(1):45–74, 2024. [7] K. Black, N. Brown, J. Darpinian, K. Dhabalia, D. Driess, A. Esmail, M. R. Equi, C. Finn, N. Fusai, M. Y. Galliker, D. Ghosh, L. Groom, K. Hausman, b. ichter, S. Jakubczak, T. Jones, L. Ke, D. LeBlanc, S. Levine, A. Li-Bell, M. Mothukuri, S. Nair, K. Pertsch, A. Z. Ren, L. X. Shi, L. Smith, J. T. Springenberg, K. Stachowicz, J. Tanner, Q. Vuong, H. Walke, A. Walling, H. Wang, L. Yu, and U. Zhilinsky. π0.5: a vision-language-action model with open-world generalization. In J. Lim, S. Song, and H.-W. Park, editors, Proceedings of The 9th Conference on Robot Learning, volume 305 of Proceedings of Machine Learning Research, pages 17– 40. PMLR, 27–30 Sep 2025. URL https://proceedings.mlr.press/v305/black25a. html .[8] B. Zitkovich, T. Yu, S. Xu, P. Xu, T. Xiao, F. Xia, J. Wu, P. Wohlhart, S. Welker, A. Wahid, Q. Vuong, V. Vanhoucke, H. Tran, R. Soricut, A. Singh, J. Singh, P. Sermanet, P. R. San-keti, G. Salazar, M. S. Ryoo, K. Reymann, K. Rao, K. Pertsch, I. Mordatch, H. Michalewski, Y. Lu, S. Levine, L. Lee, T.-W. E. Lee, I. Leal, Y. Kuang, D. Kalashnikov, R. Julian, N. J. Joshi, A. Irpan, B. Ichter, J. Hsu, A. Herzog, K. Hausman, K. Gopalakrishnan, C. Fu, P. Flo-rence, C. Finn, K. A. Dubey, D. Driess, T. Ding, K. M. Choromanski, X. Chen, Y. Chebo-tar, J. Carbajal, N. Brown, A. Brohan, M. G. Arenas, and K. Han. Rt-2: Vision-language-action models transfer web knowledge to robotic control. In J. Tan, M. Toussaint, and K. Darvish, editors, Proceedings of The 7th Conference on Robot Learning, volume 229 of Proceedings of Machine Learning Research, pages 2165–2183. PMLR, 06–09 Nov 2023. URL 
+
+https://proceedings.mlr.press/v229/zitkovich23a.html .[9] M. J. Kim, K. Pertsch, S. Karamcheti, T. Xiao, A. Balakrishna, S. Nair, R. Rafailov, E. P. Foster, P. R. Sanketi, Q. Vuong, T. Kollar, B. Burchfiel, R. Tedrake, D. Sadigh, S. Levine, 5P. Liang, and C. Finn. Openvla: An open-source vision-language-action model. In P. Agrawal, O. Kroemer, and W. Burgard, editors, Proceedings of The 8th Conference on Robot Learning, volume 270 of Proceedings of Machine Learning Research, pages 2679–2713. PMLR, 06–09 Nov 2025. URL https://proceedings.mlr.press/v270/kim25c.html .[10] NVIDIA, :, J. Bjorck, F. Casta˜ neda, N. Cherniadev, X. Da, R. Ding, L. J. Fan, Y. Fang, D. Fox, F. Hu, S. Huang, J. Jang, Z. Jiang, J. Kautz, K. Kundalia, L. Lao, Z. Li, Z. Lin, K. Lin, G. Liu, E. Llontop, L. Magne, A. Mandlekar, A. Narayan, S. Nasiriany, S. Reed, Y. L. Tan, G. Wang, Z. Wang, J. Wang, Q. Wang, J. Xiang, Y. Xie, Y. Xu, Z. Xu, S. Ye, Z. Yu, A. Zhang, H. Zhang, Y. Zhao, R. Zheng, and Y. Zhu. Gr00t n1: An open foundation model for generalist humanoid robots, 2025. URL https://arxiv.org/abs/2503.14734 .[11] T. Lanham, A. Chen, A. Radhakrishnan, B. Steiner, C. Denison, D. Hernandez, D. Li, E. Dur-mus, E. Hubinger, J. Kernion, K. Lukoˇ si¯ ut˙ e, K. Nguyen, N. Cheng, N. Joseph, N. Schiefer, O. Rausch, R. Larson, S. McCandlish, S. Kundu, S. Kadavath, S. Yang, T. Henighan, T. Maxwell, T. Telleen-Lawton, T. Hume, Z. Hatfield-Dodds, J. Kaplan, J. Brauner, S. R. Bowman, and E. Perez. Measuring faithfulness in chain-of-thought reasoning, 2023. URL 
+
+https://arxiv.org/abs/2307.13702 .[12] M. Foutter, M. Cercola, L. Wild, Y. Wang, M. Li, D. Gammelli, and M. Pavone. Do vision-language-action models mean what they say? on the role of faithfulness in embodied reasoning. arXiv preprint arXiv:2607.04681, 2026. [13] N. Hansen, H. Su, and X. Wang. TD-MPC2: Scalable, robust world models for continuous control, 2024. [14] P. Wu, A. Escontrela, D. Hafner, P. Abbeel, and K. Goldberg. Daydreamer: World models for physical robot learning. In K. Liu, D. Kulic, and J. Ichnowski, editors, Proceedings of The 6th Conference on Robot Learning, volume 205 of Proceedings of Machine Learning Research, pages 2226–2240. PMLR, 14–18 Dec 2023. URL https://proceedings.mlr. press/v205/wu23c.html .[15] M. Assran, A. Bardes, D. Fan, Q. Garrido, R. Howes, Mojtaba, Komeili, M. Muckley, A. Rizvi, C. Roberts, K. Sinha, A. Zholus, S. Arnaud, A. Gejji, A. Martin, F. R. Hogan, D. Dugas, P. Bojanowski, V. Khalidov, P. Labatut, F. Massa, M. Szafraniec, K. Krishnakumar, Y. Li, X. Ma, S. Chandar, F. Meier, Y. LeCun, M. Rabbat, and N. Ballas. V-jepa 2: Self-supervised video models enable understanding, prediction and planning, 2025. URL https://arxiv. org/abs/2506.09985 .[16] L. Maes, Q. Le Lidec, D. Scieur, Y. LeCun, and R. Balestriero. Leworldmodel: Stable end-to-end joint-embedding predictive architecture from pixels. 2026. [17] Y. Wang, S. Huang, M. Li, C. Zhang, J. Liang, W. Jin, Y. Chen, X. Chi, D. Zhou, Q. Yu, Y.-K. Wang, Y. Rui, S. Yao, Z. Yuan, Z. Shen, K. Zhu, Z. Zhu, N. Gao, X. Chi, G. He, S. Zhang, H. Dong, L. Shao, and H. Zhao. Openwam: An open, modular exploration towards systematic world-action model pretraining, 2026. URL https://arxiv.org/abs/2609.07398 .[18] R. McLean, E. Chatzaroulas, L. McCutcheon, F. R¨ oder, T. Yu, Z. He, K. Zentner, R. Ju-lian, J. K. Terry, I. Woungang, N. Farsad, and P. S. Castro. Meta-world+: An improved, standardized, RL benchmark. In The Thirty-ninth Annual Conference on Neural Information Processing Systems Datasets and Benchmarks Track, 2025. URL https://openreview. net/forum?id=1de3azE606 .[19] C. Chi, S. Feng, Y. Du, Z. Xu, E. Cousineau, B. Burchfiel, and S. Song. Diffusion policy: Visuomotor policy learning via action diffusion. In Proceedings of Robotics: Science and Systems (RSS), 2023. 6[20] M. Laskey, J. Lee, R. Fox, A. Dragan, and K. Goldberg. Dart: Noise injection for robust imitation learning. In S. Levine, V. Vanhoucke, and K. Goldberg, editors, Proceedings of the 1st Annual Conference on Robot Learning, volume 78 of Proceedings of Machine Learning Research, pages 143–156. PMLR, 13–15 Nov 2017. URL https://proceedings.mlr. press/v78/laskey17a.html .[21] T. Haarnoja, A. Zhou, P. Abbeel, and S. Levine. Soft actor-critic: Off-policy maximum entropy deep reinforcement learning with a stochastic actor. In J. Dy and A. Krause, edi-tors, Proceedings of the 35th International Conference on Machine Learning, volume 80 of Proceedings of Machine Learning Research, pages 1861–1870. PMLR, 10–15 Jul 2018. URL 
+
+https://proceedings.mlr.press/v80/haarnoja18b.html .7A Appendix 
+
+A.1 The Action Perturbation (AP) Metric 
+
+The AP metric evaluates the fidelity of world models in predicting the consequences of counterfac-tual actions. A nominal trajectory with actions ut:t+H is compared with a trajectory where the first action is perturbed u′ 
+
+> t
+
+= ut + δ. Both trajectories start from the same initial state st. The difference in these trajectories between the simulator and the learned dynamics fθ is the AP metric. The true impulse response ∆ = f (st, u ′
+
+> t
+
+) − f (s, u ) is compared with the predicted model response. (Note that a prediction horizon H > 1 is a prediction response, but not an impulse response. See Tab. 1.) As discussed in Sec. 2, f (st, u t) = g(fθ (zt, u t)) , where a learned linear probe g maps from the latent z to the state s. For a given dynamics head, perturbation magnitude ∥δ∥, and prediction horizon H, the AP score is a weighted average over the evaluation trajectory set: 
+
+AP =
+
+> N
+
+X
+
+> i=1
+
+wi
+
+∥ ˆ∆i − ∆i∥∥∆i∥ , wi = ∥∆i∥
+
+PNj=1 ∥∆j ∥ .
+
+Thus, a counterfactual evaluation trajectory is weighted by the size of the true response of the per-turbation; in other words, accurately modeling larger impulse responses is more important. (The weights are also indexed by j to N = 34 , 400 for normalization.) Extending AP to report by state dimension, i.e., AP for robot states or object states, may be useful when it is important to better accurately model some states over others. A lower AP score is better: AP = 0 when every predicted response is exact, AP = 1 when the perturbed action is ignored altogether ( ˆ∆ = 0 ), and AP > 1 is worse than ignoring the perturbed action altogether. To separate the linear probe error from dynamics error, we also report the “probe floor”: AP calculated with ˆ∆ replaced by ∆∗ = g(qθ (o′ 
+
+> t+H
+
+)) − g(qθ (ot+H )) , where qθ is the learned encoder, o′ 
+
+> t+H
+
+and ot+H are the ground truth perturbed and nominal observations, and g as the trained linear probe. ∆∗ does not depend on fθ , and instead compares the model response by passing the encoded observation through the linear probe. ∆∗ represents the best possible AP score given the learned probe g.See Tables 1 and 2 for AP scores over ∥δ∥ ∈ { 0.1, 0.2, 0.5, 1.0} and H ∈ { 1, 2, 3, 4, 5, 10 }.
+
+A.2 Collecting the Evaluation Dataset 
+
+We evaluate over 50 fixed, on-policy trajectories of varying seeds, over 100 timesteps from the released TD-MPC2 agent per task. No dynamics head was trained on this data. With a maximum horizon of H = 15 , 100 − 15 + (initial state) = 86 initial states are perturbed over. After each perturbation trajectory, the simulator is reset. We perturb each timestep along 8 directions drawn uniformly on the unit sphere in the 4D action space, each scaled to perturbation magnitude ∥δ∥. The perturbation is applied only at the first action; the remaining actions ut+1: t+H−1 are then rolled out in an open-loop fashion. Thus, N = 86 × 8 × 50 = 34 , 400 .
+
+A.3 Training the Linear Mapping 
+
+To report state error, we train a linear mapping g(z) from the 512-dimensional TD-MPC2 latent space to the 7D environment’s state space (robot end-effector xyz, gripper, object xyz). It is fit in closed form by ridge regression on encoder latents of real observations (and not on predicted dynamics latents). The same mapping is frozen and used across all dynamics heads. The mapping g(z) = W z + b is trained on a mixture of expert, noise-injected expert, on-policy TD-MPC2, perturb-and-recover, and workspace raster. The advantage of a linear mapping, where 
+
+g(ˆ z′) − g(ˆ z) = W (ˆ z′ − ˆz), is used to additionally constrain W . g has a RMSE of 0.015 m and 0.009 m on the push and peg experiments respectively. 8A.4 AP Scores Over Varying Perturbation Magnitudes ∥δ∥ and Horizons 
+
+State error and AP score for the Push and Peg tasks are evaluated over 50 on-policy trajectories across varied perturbation scales ∥δ∥ and horizons H, with results in Tab. 1 and Tab. 2. Metrics are reported for the Imitation Learning, Noise Injected, and Workspace Raster dynamics heads, as discussed in Sec. 3, all of which are finetuned from the released TD-MPC2 checkpoint over 100k interactions from their respective data regimes. The probe floor is an engineered best-case baseline, in which the model predicts ground truth nominal and perturbed latent states; this represents the lowest possible AP score for a given environment based on the error from the learned linear probe. Lower scores are better for both metrics. AP = 1 if the dynamics predictor ignores the given action; therefore, AP > 1 (shaded in red) denote perturbation predictions worse than predicting the nominal action. AP > 1 is most often caused by the dynamics head predicting a response that is orders of magnitude larger than the true perturbed response (typically by 2 − 5x). As expected, the noise injected model, in general, outperforms the other dynamics heads in predic-tive action sensitivity. The results are more prominent in the peg environment, indicating that action sensitivity and diverse data collection are both more important in more complex environments. For the more complicated task, modeling fidelity from state error is ambiguous and brittle, whereas the AP metric is consistent. Surprisingly, the noise injected model performs poorly at AP at H = 1 in Push, likely overpredicting the effects of small perturbations. Table 1: State error and AP score for the Push task on 50 on-policy trajectories, for ∥δ∥ ∈{0.1, 0.2, 0.5, 1.0} and H ∈ { 1, 2, 3, 4, 5, 10 }. Unreliable world models, characterized by predic-tive action sensitivity worse than simply predicting the unperturbed action, are shaded in red. Best models, if outside confidence intervals, are highlighted in bold.                                                                                                                                                                                                                                                                                                                                                                         
+
+> Metric ∥δ∥HImitation Learning Noise Injected Workspace Raster Probe floor State err. –10.018 ±0.001 0.023 ±0.001 0.049 ±0.002 ––20.023 ±0.001 0.025 ±0.001 0.067 ±0.003 ––30.028 ±0.001 0.027 ±0.001 0.091 ±0.005 ––40.034 ±0.002 0.030 ±0.001 0.113 ±0.007 ––50.039 ±0.002 0.033 ±0.002 0.135 ±0.008 ––10 0.064 ±0.005 0.051 ±0.003 0.224 ±0.010 –AP 0.1 10.75 ±0.02 1.31 ±0.04 1.41 ±0.07 0.60 ±0.02
+> 20.41 ±0.01 0.45 ±0.01 1.04 ±0.08 0.44 ±0.02
+> 30.48 ±0.01 0.44 ±0.01 1.45 ±0.11 0.43 ±0.02
+> 40.63 ±0.03 0.54 ±0.01 1.88 ±0.13 0.45 ±0.02
+> 50.73 ±0.05 0.63 ±0.02 2.24 ±0.17 0.46 ±0.03
+> 10 0.97 ±0.06 1.32 ±0.11 3.49 ±0.34 0.48 ±0.03
+> 0.2 10.76 ±0.02 1.31 ±0.04 1.42 ±0.07 0.58 ±0.02
+> 20.41 ±0.01 0.45 ±0.01 1.04 ±0.08 0.39 ±0.01
+> 30.47 ±0.01 0.43 ±0.01 1.47 ±0.11 0.36 ±0.01
+> 40.62 ±0.03 0.52 ±0.01 1.91 ±0.14 0.37 ±0.02
+> 50.72 ±0.06 0.62 ±0.02 2.28 ±0.17 0.37 ±0.02
+> 10 0.97 ±0.06 1.31 ±0.09 3.65 ±0.36 0.37 ±0.03
+> 0.5 10.77 ±0.02 1.34 ±0.04 1.45 ±0.08 0.57 ±0.02
+> 20.41 ±0.01 0.45 ±0.01 1.06 ±0.08 0.35 ±0.01
+> 30.46 ±0.01 0.42 ±0.01 1.48 ±0.12 0.31 ±0.01
+> 40.60 ±0.03 0.51 ±0.01 1.93 ±0.14 0.31 ±0.01
+> 50.71 ±0.05 0.60 ±0.02 2.33 ±0.18 0.31 ±0.02
+> 10 0.94 ±0.05 1.26 ±0.07 3.71 ±0.37 0.30 ±0.02
+> 110.79 ±0.02 1.36 ±0.05 1.46 ±0.08 0.57 ±0.02
+> 20.41 ±0.01 0.45 ±0.01 1.05 ±0.08 0.35 ±0.01
+> 30.46 ±0.01 0.41 ±0.01 1.46 ±0.12 0.30 ±0.01
+> 40.59 ±0.02 0.49 ±0.01 1.92 ±0.14 0.30 ±0.01
+> 50.69 ±0.05 0.58 ±0.02 2.32 ±0.17 0.30 ±0.01
+> 10 0.94 ±0.04 1.01 ±0.04 3.27 ±0.28 0.31 ±0.02
+
+9Table 2: State error and AP score for the Peg task on 50 on-policy trajectories, for ∥δ∥ ∈{0.1, 0.2, 0.5, 1.0} and H ∈ { 1, 2, 3, 4, 5, 10 }. Unreliable world models, characterized by predic-tive action sensitivity worse than simply predicting the unperturbed action, are shaded in red. Best models, if outside confidence intervals, are highlighted in bold. 
+
+Metric ∥δ∥ H Imitation Learning Noise Injected Workspace Raster Probe floor State err. – 1 0.025 ± 0.003 0.025 ± 0.003 0.075 ± 0.006 –– 2 0.047 ± 0.007 0.044 ± 0.007 0.127 ± 0.008 –– 3 0.076 ± 0.011 0.066 ± 0.010 0.171 ± 0.009 –– 4 0.111 ± 0.016 0.092 ± 0.013 0.199 ± 0.009 –– 5 0.154 ± 0.020 0.120 ± 0.016 0.218 ± 0.009 –– 10 0.342 ± 0.030 0.254 ± 0.027 0.278 ± 0.014 –AP 0.1 1 0.89 ± 0.04 0.65 ± 0.04 0.98 ± 0.05 0.31 ± 0.02 
+
+2 0.63 ± 0.04 0.48 ± 0.02 0.92 ± 0.07 0.20 ± 0.01 
+
+3 0.82 ± 0.06 0.54 ± 0.02 1.15 ± 0.12 0.19 ± 0.01 
+
+4 1.07 ± 0.09 0.64 ± 0.02 1.34 ± 0.15 0.19 ± 0.01 
+
+5 1.36 ± 0.12 0.76 ± 0.03 1.50 ± 0.17 0.20 ± 0.02 
+
+10 2.14 ± 0.28 1.42 ± 0.10 1.91 ± 0.21 0.22 ± 0.03 
+
+0.2 1 0.89 ± 0.04 0.65 ± 0.04 0.98 ± 0.05 0.30 ± 0.02 
+
+2 0.63 ± 0.04 0.47 ± 0.02 0.92 ± 0.08 0.20 ± 0.01 
+
+3 0.82 ± 0.06 0.53 ± 0.02 1.16 ± 0.12 0.18 ± 0.01 
+
+4 1.08 ± 0.09 0.63 ± 0.02 1.36 ± 0.16 0.18 ± 0.01 
+
+5 1.39 ± 0.13 0.75 ± 0.03 1.53 ± 0.18 0.19 ± 0.01 
+
+10 2.23 ± 0.27 1.43 ± 0.10 1.98 ± 0.20 0.20 ± 0.02 
+
+0.5 1 0.90 ± 0.04 0.65 ± 0.04 0.99 ± 0.05 0.30 ± 0.02 
+
+2 0.63 ± 0.04 0.47 ± 0.02 0.93 ± 0.08 0.19 ± 0.01 
+
+3 0.82 ± 0.06 0.53 ± 0.02 1.17 ± 0.13 0.17 ± 0.01 
+
+4 1.10 ± 0.09 0.62 ± 0.02 1.38 ± 0.17 0.18 ± 0.01 
+
+5 1.41 ± 0.13 0.74 ± 0.03 1.55 ± 0.19 0.18 ± 0.01 
+
+10 2.23 ± 0.24 1.41 ± 0.09 1.97 ± 0.19 0.19 ± 0.02 
+
+11 0.89 ± 0.04 0.64 ± 0.04 0.99 ± 0.05 0.30 ± 0.02 
+
+2 0.62 ± 0.04 0.47 ± 0.02 0.92 ± 0.08 0.19 ± 0.01 
+
+3 0.82 ± 0.06 0.52 ± 0.02 1.17 ± 0.13 0.17 ± 0.01 
+
+4 1.09 ± 0.09 0.61 ± 0.02 1.37 ± 0.17 0.17 ± 0.01 
+
+5 1.40 ± 0.13 0.73 ± 0.03 1.53 ± 0.19 0.18 ± 0.01 
+
+10 2.16 ± 0.20 1.36 ± 0.08 1.92 ± 0.17 0.18 ± 0.02 
+
+10
