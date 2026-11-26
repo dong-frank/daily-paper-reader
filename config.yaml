@@ -25,3 +25,84 @@ subscriptions:
     stage: A
     diff_threshold_pct: 15
   keyword_recall_mode: or
+  intent_profiles:
+    - tag: embodied-ai
+      description: 请帮我查找具身智能、世界模型、无线通信及三者交叉领域的相关论文
+      enabled: true
+      paper_sources:
+        - arxiv
+        - biorxiv
+      keywords:
+        - keyword: embodied intelligence
+          keyword_cn: 具身智能
+          query: Research on intelligent systems that perceive and act through interaction with physical environments.
+        - keyword: robot perception
+          keyword_cn: 机器人感知
+          query: Perception methods that help robots interpret sensory data and understand their surroundings.
+        - keyword: world models
+          keyword_cn: 世界模型
+          query: Research on learned predictive models that represent environments and support planning or decision-making.
+        - keyword: embodied artificial intelligence
+          keyword_cn: 具身人工智能
+          query: Research on artificial intelligence systems that perceive and act through physical or simulated bodies.
+        - keyword: wireless communication
+          keyword_cn: 无线通信
+          query: Research on wireless communication methods, systems, and networks.
+        - keyword: embodied communication systems
+          keyword_cn: 具身通信系统
+          query: Communication systems designed to support embodied agents interacting with physical environments.
+      intent_queries:
+        - query: >-
+            Find research on embodied intelligence that connects perception, reasoning, and action in physical
+            environments.
+          query_cn: 查找研究如何在物理环境中结合感知、推理与行动的具身智能论文。
+          enabled: true
+          source: manual
+          note: ''
+        - query: >-
+            Find methods that help robots learn reusable skills and complete tasks through interaction with their
+            environments.
+          query_cn: 查找帮助机器人通过与环境交互学习可复用技能并完成任务的方法。
+          enabled: true
+          source: manual
+          note: ''
+        - query: Find research papers on wireless communication methods and networks for robots and embodied agents.
+          query_cn: 查找面向机器人和具身智能体的无线通信方法与网络相关论文。
+          enabled: true
+          source: manual
+          note: ''
+        - query: >-
+            Find research that combines embodied artificial intelligence, predictive world models, and wireless
+            communication in integrated systems.
+          query_cn: 查找将具身人工智能、预测性世界模型与无线通信结合于一体化系统中的相关研究。
+          enabled: true
+          source: manual
+          note: ''
+      updated_at: '2026-11-26T05:41:36.188Z'
+source_backends:
+  arxiv:
+    papers_table: arxiv_papers
+    use_vector_rpc: true
+    vector_rpc: match_arxiv_papers
+    vector_rpc_exact: match_arxiv_papers_exact
+    use_bm25_rpc: true
+    bm25_rpc: match_arxiv_papers_bm25
+    sync_table: arxiv_sync_status
+    sync_success_value: success
+    schema: public
+    kind: supabase
+    enabled: true
+    url: https://lyucdwgefyfbmaiopjbk.supabase.co
+    anon_key: sb_publishable_lX-oi64Uxyd7SIVv3_w2Uw_MTOojeKq
+  biorxiv:
+    papers_table: biorxiv_papers
+    use_vector_rpc: true
+    vector_rpc: match_biorxiv_papers_exact
+    vector_rpc_exact: match_biorxiv_papers_exact
+    use_bm25_rpc: true
+    bm25_rpc: match_biorxiv_papers_bm25
+    schema: public
+    kind: supabase
+    enabled: true
+    url: https://lyucdwgefyfbmaiopjbk.supabase.co
+    anon_key: sb_publishable_lX-oi64Uxyd7SIVv3_w2Uw_MTOojeKq
